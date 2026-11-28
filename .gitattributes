@@ -1,0 +1,18 @@
+# 统一换行符处理，避免 Windows 与其他平台产生大量换行 diff
+* text=auto
+
+# 文本文件明确按 LF 入库
+*.html text
+*.css text
+*.js text
+*.md text
+*.json text
+*.gitignore text
+
+# 二进制
+*.png binary
+*.jpg binary
+*.gif binary
+*.webp binary
+*.mp3 binary
+*.mp4 binary

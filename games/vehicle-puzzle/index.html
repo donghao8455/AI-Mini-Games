@@ -87,10 +87,11 @@
   .home .deco { position: absolute; font-size: calc(var(--u)*2.4); opacity: .8; animation: twinkle 3s ease-in-out infinite; pointer-events: none; }
   .home > .title-cute, .home > .subtitle, .home > .cards, .home > .home-actions { position: relative; }
   .cards {
-    display: flex; gap: calc(var(--u) * 3.2); margin-top: calc(var(--u) * 4.5);
+    display: flex; justify-content: center; gap: calc(var(--u) * 3.2); margin-top: calc(var(--u) * 4.5);
+    width: 94%;
   }
   .vcard {
-    width: calc(var(--u) * 25); height: calc(var(--u) * 25);
+    flex: 1 1 0; max-width: calc(var(--u) * 25); aspect-ratio: 1 / 1;
     border-radius: calc(var(--u) * 2.4); cursor: pointer;
     border: calc(var(--u)*.35) solid rgba(255,255,255,.95);
     box-shadow: 0 calc(var(--u)*.6) calc(var(--u)*1.4) rgba(190,150,110,.22), inset 0 0 0 calc(var(--u)*.3) rgba(255,255,255,.55);
@@ -112,6 +113,7 @@
   .vcard.car  { background: linear-gradient(#fff9e6, #fff1cc); }
   .vcard.taxi { background: linear-gradient(#eef8ff, #d8eefa); }
   .vcard.ship { background: linear-gradient(#fff8ef, #ffecd8); }
+  .vcard.plane { background: linear-gradient(#f3f9fd, #dcecf9); }
   .home-actions { display: flex; gap: calc(var(--u) * 2.5); margin-top: calc(var(--u) * 4.2); }
 
   /* ================= 拼装页 ================= */
@@ -190,7 +192,9 @@
     box-shadow: 0 .25em .8em rgba(120,160,200,.25); border: .12em solid #ffe3dd;
   }
   .sticker svg { width: 1.1em; height: 1.1em; color: #ffd54a; }
-  .reward .vehicle { width: 46%; margin-top: 1%; animation: hop 1.6s ease-in-out infinite; filter: drop-shadow(0 1.4em 1.2em rgba(80,120,160,.22)); }
+  .reward .vehicle { width: 46%; margin-top: 1%; filter: drop-shadow(0 1.4em 1.2em rgba(80,120,160,.22)); }
+  .reward .vehicle.hop { animation: hop 1.6s ease-in-out infinite; }
+  .reward .vehicle.float { animation: floatSlow 3.2s ease-in-out infinite; }   /* 飞机：缓慢上下轻轻浮动 */
   .reward .vehicle svg { width: 100%; height: auto; }
   .reward-actions { display: flex; gap: calc(var(--u) * 3); margin-top: 2.5%; }
   .cf { position: absolute; animation: floatUp var(--d) ease-in-out var(--delay) infinite; opacity: .85; }
@@ -224,6 +228,7 @@
   .slot.open.car  { background: linear-gradient(#fff7dc, #ffefbf); }
   .slot.open.taxi { background: linear-gradient(#e8f5fe, #d3ecfa); }
   .slot.open.ship { background: linear-gradient(#e9f8ee, #d4f0dd); }
+  .slot.open.plane { background: linear-gradient(#f2f9fd, #dbeef9); }
   .slot .name { position: absolute; bottom: 5%; font-size: calc(var(--u) * 1.7); font-weight: 900; color: #7a6a58; }
   .collection .btn { margin: calc(var(--u) * 1.8) 0 calc(var(--u) * 2.6); }
 
@@ -253,6 +258,7 @@
   @keyframes popStar { 0% { transform: translate(0,0) scale(.4); opacity: 1; } 100% { transform: translate(var(--tx), var(--ty)) scale(1.1); opacity: 0; } }
   @keyframes ringPop { 0% { transform: scale(.5); opacity: .9; } 100% { transform: scale(1.5); opacity: 0; } }
   @keyframes hop { 0%,100% { transform: translateY(0) rotate(0); } 12% { transform: translateY(-3%) rotate(-2deg); } 24% { transform: translateY(0) rotate(1deg); } 36% { transform: translateY(-1.5%) rotate(0); } 48% { transform: translateY(0); } }
+  @keyframes floatSlow { 0%,100% { transform: translateY(2.5%) rotate(-1deg); } 50% { transform: translateY(-2.5%) rotate(1deg); } }
   @keyframes floatUp { 0% { transform: translate(0, calc(var(--u)*2)) rotate(0); } 50% { transform: translate(calc(var(--tx)), calc(var(--u)*-3)) rotate(20deg); } 100% { transform: translate(0, calc(var(--u)*2)) rotate(0); } }
   @keyframes slotGlow { 0%,100% { box-shadow: 0 0 0 calc(var(--u)*.35) #fff6d8, 0 calc(var(--u)*.6) calc(var(--u)*1.6) rgba(200,170,120,.28); } 50% { box-shadow: 0 0 0 calc(var(--u)*.5) #fffbe8, 0 calc(var(--u)*.6) calc(var(--u)*2) rgba(200,170,120,.35); } }
   @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2.5%); } }
@@ -323,6 +329,7 @@
       <label class="row"><span id="setVoice">语音鼓励</span><input type="checkbox" data-set="voice"><i class="switch"></i></label>
       <label class="row"><span id="setSfx">音效</span><input type="checkbox" data-set="sfx"><i class="switch"></i></label>
       <label class="row"><span id="setAuto">自动提示</span><input type="checkbox" data-set="autoHint"><i class="switch"></i></label>
+      <label class="row"><span id="setFacts">科普小知识</span><input type="checkbox" data-set="facts"><i class="switch"></i></label>
       <button class="btn yellow" id="btnCloseSettings">好的</button>
     </div>
   </div>
@@ -351,7 +358,7 @@ const I18N = {
     rewardTitle: '太棒啦！', sticker: (n) => `${n}拼好啦！`,
     again: '再玩一次', next: '下一个', homeBtn: '回到首页',
     colTitle: '我的交通工具收藏册', back: '回到游戏', comingSoon: '敬请期待',
-    setTitle: '设置', setVoice: '语音鼓励', setSfx: '音效', setAuto: '自动提示', ok: '好的', langBtn: 'EN'
+    setTitle: '设置', setVoice: '语音鼓励', setSfx: '音效', setAuto: '自动提示', setFacts: '科普小知识', ok: '好的', langBtn: 'EN'
   },
   en: {
     homeTitle: 'Vehicle Puzzle Fun', homeSubtitle: 'Pick a vehicle to start building',
@@ -363,10 +370,10 @@ const I18N = {
     rewardTitle: 'Amazing!', sticker: (n) => `${n} is ready!`,
     again: 'Play Again', next: 'Next', homeBtn: 'Home',
     colTitle: 'My Sticker Book', back: 'Back to Game', comingSoon: 'Coming Soon',
-    setTitle: 'Settings', setVoice: 'Voice praise', setSfx: 'Sound effects', setAuto: 'Auto hints', ok: 'OK', langBtn: '中'
+    setTitle: 'Settings', setVoice: 'Voice praise', setSfx: 'Sound effects', setAuto: 'Auto hints', setFacts: 'Fun facts', ok: 'OK', langBtn: '中'
   }
 };
-const VNAME = { car: ['小汽车', 'Little Car'], taxi: ['出租车', 'Taxi'], ship: ['轮船', 'Ship'] };
+const VNAME = { car: ['小汽车', 'Little Car'], taxi: ['出租车', 'Taxi'], ship: ['轮船', 'Ship'], plane: ['飞机', 'Airplane'] };
 const t = () => I18N[S.lang] || I18N.zh;
 const vname = (v) => VNAME[v.id][S.lang === 'en' ? 1 : 0];
 
@@ -498,20 +505,61 @@ const VEHICLES = [
     overlay: `
       <path d="M 0,262 Q 20,250 40,262 T 80,262 T 120,262 T 160,262 T 200,262 T 240,262 T 280,262 T 320,262 T 360,262 T 400,262 T 440,262 T 480,262 L 480,300 L 0,300 Z" fill="#7CC5EC" stroke="#4FA9DD" stroke-width="3"/>
       <path d="M 20,278 Q 40,270 60,278 T 100,278 T 140,278 M 300,282 Q 320,274 340,282 T 380,282 T 420,282" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>`
+  },
+  // 飞机：机头朝左。机身是最大的零件，所以 base 只保留红色的机头帽作为固定锚点。
+  // z 控制同一图层内的叠放顺序（越小越靠下），保证无论先拼哪个零件，遮挡关系都正确。
+  {
+    id: 'plane', name: '飞机', theme: 'plane', card: 'plane', anim: 'float',
+    fact: ['飞机可以带着大家在天上飞行。', 'An airplane can carry everyone flying in the sky.'],
+    parts: [
+      { id: 'body', name: '机身', layer: 'over', z: 2, dragScale: 0.6, art: `
+        <path d="M 86,120 L 320,120 C 370,120 410,136 436,141 Q 444,143 444,150 Q 444,157 436,159 C 410,164 370,180 320,180 L 86,180 A 30 30 0 0 1 86,120 Z"
+          fill="#BFE3F8" stroke="#3F8FCF" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M 106,126 L 138,126 Q 150,126 148,138 L 146,146 L 108,146 Z" fill="#fff" stroke="#3F8FCF" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M 112,131 L 126,131" fill="none" stroke="#BFE3F8" stroke-width="4" stroke-linecap="round"/>
+        <rect x="100" y="166" width="240" height="7" rx="3.5" fill="#FFD34D"/>` },
+      { id: 'wingL', name: '左翼', layer: 'under', z: 1, art: `
+        <path d="M 268,140 L 336,140 Q 348,138 342,124 L 302,46 Q 296,32 282,40 L 230,78 Q 220,86 228,98 L 266,136 Z"
+          fill="#FFBFB2" stroke="#D9663F" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M 262,100 L 296,52" fill="none" stroke="#FFD34D" stroke-width="5" stroke-linecap="round"/>` },
+      { id: 'wingR', name: '右翼', layer: 'over', z: 3, art: `
+        <path d="M 268,138 L 330,138 Q 342,140 350,150 L 392,214 Q 402,228 388,234 L 338,246 Q 324,248 316,236 L 268,170 Z"
+          fill="#FF9A8B" stroke="#D9663F" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M 302,176 L 348,222" fill="none" stroke="#FFD34D" stroke-width="5" stroke-linecap="round"/>` },
+      { id: 'tail', name: '尾翼', layer: 'under', z: 1, art: `
+        <path d="M 396,146 L 414,84 Q 418,70 432,74 L 452,82 Q 462,86 458,100 L 440,146 Z"
+          fill="#FF9A8B" stroke="#D9663F" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M 422,88 L 446,97" fill="none" stroke="#FFD34D" stroke-width="5" stroke-linecap="round"/>
+        <path d="M 404,160 L 444,160 L 470,200 Q 476,210 464,212 L 440,214 Q 430,214 426,204 L 404,172 Z"
+          fill="#FF9A8B" stroke="#D9663F" stroke-width="4" stroke-linejoin="round"/>` },
+      { id: 'windows', name: '机舱窗户', layer: 'over', z: 4, art: [170, 208, 246].map(x =>
+        `<circle cx="${x}" cy="150" r="14" fill="#fff" stroke="#F2B233" stroke-width="5"/><circle cx="${x - 4}" cy="146" r="3.5" fill="#BFE3F8"/>`).join('') }
+    ],
+    baseUnder: `
+      <g opacity=".9">
+        <ellipse cx="64" cy="54" rx="44" ry="16" fill="#fff" stroke="#dbe9f5" stroke-width="3"/>
+        <ellipse cx="98" cy="66" rx="28" ry="12" fill="#fff" stroke="#dbe9f5" stroke-width="3"/>
+        <ellipse cx="404" cy="272" rx="56" ry="17" fill="#fff" stroke="#dbe9f5" stroke-width="3"/>
+        <ellipse cx="356" cy="282" rx="30" ry="12" fill="#fff" stroke="#dbe9f5" stroke-width="3"/>
+      </g>`,
+    base: `
+      <path d="M 96,114 Q 30,114 30,150 Q 30,186 96,186 Z" fill="#FF8A7A" stroke="#D9663F" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M 42,136 Q 36,150 42,164" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>`
   }
 ];
 
-/* 拼好状态的整图（首页卡片 / 奖励页 / 收藏页复用） */
+/* 拼好状态的整图（首页卡片 / 奖励页 / 收藏页复用）；同图层零件按 z 从小到大叠放 */
 function assembledSVG(v, cls) {
-  const under = v.parts.filter(p => p.layer === 'under').map(p => p.art).join('');
-  const over = v.parts.filter(p => p.layer === 'over').map(p => p.art).join('');
+  const byZ = (a, b) => (a.z || 0) - (b.z || 0);
+  const under = v.parts.filter(p => p.layer === 'under').sort(byZ).map(p => p.art).join('');
+  const over = v.parts.filter(p => p.layer === 'over').sort(byZ).map(p => p.art).join('');
   return `<svg viewBox="-12 0 504 310" xmlns="${NS}" class="${cls || ''}">${v.id === 'taxi' ? PATTERN : ''}<g class="${cls === 'sil' ? 'ghost' : ''}">${v.baseUnder || ''}${under}${v.base}${over}${v.overlay || ''}</g></svg>`;
 }
 
 /* ---------------------------------------------------------------------
  * 设置 / 收藏（localStorage 持久化）
  * --------------------------------------------------------------------- */
-const DEFAULTS = { voice: true, sfx: true, autoHint: true, muted: false, lang: 'zh' };
+const DEFAULTS = { voice: true, sfx: true, autoHint: true, facts: true, muted: false, lang: 'zh' };
 let S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('cv-settings') || '{}'));
 let collected = new Set(JSON.parse(localStorage.getItem('cv-collection') || '[]'));
 const saveS = () => localStorage.setItem('cv-settings', JSON.stringify(S));
@@ -564,10 +612,10 @@ if ('speechSynthesis' in window) {
   voiceCache.zh = pickVoice('zh'); voiceCache.en = pickVoice('en');
   speechSynthesis.onvoiceschanged = () => { voiceCache.zh = pickVoice('zh'); voiceCache.en = pickVoice('en'); };
 }
-function speak(text) {
+function speak(text, queue) {
   if (!S.voice || S.muted || !('speechSynthesis' in window)) return;
   try {
-    speechSynthesis.cancel();
+    if (!queue) speechSynthesis.cancel();     // queue=true 时接在上一句后面继续播放
     const u = new SpeechSynthesisUtterance(text);
     const en = S.lang === 'en';
     u.lang = en ? 'en-US' : 'zh-CN'; u.rate = en ? 0.95 : 0.9; u.pitch = 1.5; u.volume = 1;
@@ -608,6 +656,13 @@ function setXf(part, x, y, k) {
   part.art.style.transform = `translate(${x}px, ${y}px) scale(${k}) translate(${-part.cx}px, ${-part.cy}px)`;
 }
 function partHomeLayer(part) { return part.layer === 'under' ? ly.under : ly.over; }
+/* 按 z 值插入图层：排到第一个 z 更大的兄弟元素之前，保证遮挡关系与拼装顺序无关 */
+function insertByZ(layer, node, z) {
+  for (const c of layer.children) {
+    if (c.dataset && c.dataset.z !== undefined && Number(c.dataset.z) > z) { layer.insertBefore(node, c); return; }
+  }
+  layer.appendChild(node);
+}
 
 function buildScene(v) {
   state.v = v; state.done = false; state.drag = null; state.hintCd = false;
@@ -642,7 +697,7 @@ function buildScene(v) {
     const ghost = document.createElementNS(NS, 'g');
     ghost.setAttribute('class', 'ghost');
     ghost.innerHTML = p.art;
-    (p.layer === 'under' ? ly.GhostUnder : ly.GhostOver).appendChild(ghost);
+    insertByZ(p.layer === 'under' ? ly.GhostUnder : ly.GhostOver, ghost, p.z || 0);
     ly.Tray.appendChild(el);
 
     const bb = art.getBBox();
@@ -651,9 +706,12 @@ function buildScene(v) {
     const slot = SLOTS[i];
     const part = {
       id: p.id, name: p.name, layer: p.layer, el, art, ghost, cx, cy, w: bb.width, h: bb.height, k, slot,
+      z: p.z || 0,                                     // 同图层内的叠放顺序
+      dragK: p.dragScale || 1.06,                      // 拖拽时的缩放（超大零件可指定较小值，避免一下撑满画面）
       snapped: false, center: { x: slot[0], y: slot[1] },
       snapR: Math.max(85, Math.min(bb.width, bb.height) * 0.8)
     };
+    el.dataset.z = part.z;
     setXf(part, slot[0], slot[1], k);
     el.addEventListener('pointerdown', e => onDown(e, part));
     el.addEventListener('pointermove', onMove);
@@ -684,7 +742,7 @@ function onDown(e, part) {
   part.el.classList.remove('in-tray', 'anim');
   part.el.classList.add('dragging');
   part.el.parentNode.appendChild(part.el);          // 置顶
-  setXf(part, part.center.x, part.center.y, 1.06);
+  setXf(part, part.center.x, part.center.y, part.dragK);
   try { part.el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
 }
 function onMove(e) {
@@ -694,7 +752,7 @@ function onMove(e) {
   const nx = Math.max(-250, Math.min(740, p.x + d.dx));
   const ny = Math.max(-100, Math.min(440, p.y + d.dy));
   d.part.center = { x: nx, y: ny };
-  setXf(d.part, nx, ny, 1.06);
+  setXf(d.part, nx, ny, d.part.dragK);
   d.part.ghost.classList.toggle('near', dist(nx, ny, d.part.cx, d.part.cy) < d.part.snapR * 1.6);
 }
 function onUp(e) {
@@ -719,7 +777,7 @@ function snapPart(part) {
   speak(lines[Math.floor(Math.random() * lines.length)]);
   updateProgress();
   resetIdle();
-  setTimeout(() => { partHomeLayer(part).appendChild(part.el); part.el.classList.remove('anim'); part.art.style.transform = ''; }, 340);
+  setTimeout(() => { insertByZ(partHomeLayer(part), part.el, part.z); part.el.classList.remove('anim'); part.art.style.transform = ''; }, 340);
   if (state.parts.every(p => p.snapped)) {
     state.done = true;
     clearTimeout(state.idleTimer);
@@ -829,6 +887,7 @@ function showReward() {
   collected.add(v.id); saveC();
   $('#rewardText').innerHTML = `${ICONS.star}<span>${t().sticker(vname(v))}</span>`;
   $('#rewardVehicle').innerHTML = assembledSVG(v);
+  $('#rewardVehicle').className = 'vehicle ' + (v.anim || 'hop');    // 关卡专属庆祝动作
   const box = $('#rewardFx');
   box.innerHTML = '';
   for (let i = 0; i < 26; i++) {
@@ -845,6 +904,7 @@ function showReward() {
   show('reward');
   AudioSys.win();
   speak(t().congrats(vname(v)));
+  if (v.fact && S.facts) speak(v.fact[S.lang === 'en' ? 1 : 0], true);   // 轻科普台词（可在设置中关闭）
 }
 
 function renderCollection() {
@@ -861,7 +921,7 @@ function renderCollection() {
     }
     g.appendChild(d);
   });
-  for (let i = 0; i < 3; i++) {
+  for (let i = VEHICLES.length; i < 6; i++) {
     const d = document.createElement('div');
     d.className = 'slot locked';
     d.innerHTML = `<div class="empty">${ICONS.star}<span>${t().comingSoon}</span></div>`;
@@ -903,6 +963,7 @@ function applyLang() {
   $('#setVoice').textContent = L.setVoice;
   $('#setSfx').textContent = L.setSfx;
   $('#setAuto').textContent = L.setAuto;
+  $('#setFacts').textContent = L.setFacts;
   $('#btnCloseSettings').textContent = L.ok;
   $('#btnCollection').innerHTML = ICONS.book + `<span>${L.collection}</span>`;
   $('#btnSettings').innerHTML = ICONS.gear + `<span>${L.settings}</span>`;

@@ -1,0 +1,26 @@
+# ---- WorkBuddy 工作区数据（勿删本地目录，但不入库）----
+.workbuddy/
+
+# ---- 调试与临时产物 ----
+.shots/
+*.log
+tmp/
+temp/
+
+# ---- 编辑器 / IDE ----
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ---- 操作系统 ----
+.DS_Store
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ---- Node（如日后某游戏引入构建工具）----
+node_modules/
+npm-debug.log*
+yarn-error.log*
+package-lock.json

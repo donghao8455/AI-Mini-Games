@@ -367,9 +367,8 @@ const I18N = {
     homeTitle: '交通工具拼拼乐', homeSubtitle: '选一个交通工具开始拼装吧',
     collection: '收藏册', settings: '设置', hint: '提示', reset: '重置', mute: '静音', muted: '已静音',
     buildTitle: (n) => n + '拼拼乐', progress: (n, total) => `完成 ${n}/${total}`,
-    hintText: '放这里试试', hintSpeech: '放这里试试',
+    hintText: '放这里试试',
     intro: (n) => `我们来拼${n}吧！`, congrats: (n) => `恭喜你，拼好${n}啦！`,
-    praise: ['太棒啦！', '你真厉害！', '哇，拼对咯！', '做得真好！', '继续加油！'],
     rewardTitle: '太棒啦！', sticker: (n) => `${n}拼好啦！`,
     again: '再玩一次', next: '下一个', homeBtn: '回到首页',
     colTitle: '我的交通工具收藏册', back: '回到游戏', comingSoon: '敬请期待',
@@ -379,9 +378,8 @@ const I18N = {
     homeTitle: 'Vehicle Puzzle Fun', homeSubtitle: 'Pick a vehicle to start building',
     collection: 'Stickers', settings: 'Settings', hint: 'Hint', reset: 'Reset', mute: 'Mute', muted: 'Muted',
     buildTitle: (n) => 'Build the ' + n + '!', progress: (n, total) => `${n}/${total} done`,
-    hintText: 'Try it here', hintSpeech: 'Try putting it here',
+    hintText: 'Try it here',
     intro: (n) => `Let's build the ${n}!`, congrats: (n) => `Yay! You built the ${n}!`,
-    praise: ['Great job!', 'You are amazing!', 'Wow, perfect fit!', 'Well done!', 'Keep it up!'],
     rewardTitle: 'Amazing!', sticker: (n) => `${n} is ready!`,
     again: 'Play Again', next: 'Next', homeBtn: 'Home',
     colTitle: 'My Sticker Book', back: 'Back to Game', comingSoon: 'Coming Soon',
@@ -691,65 +689,104 @@ const saveS = () => localStorage.setItem('cv-settings', JSON.stringify(S));
 const saveC = () => localStorage.setItem('cv-collection', JSON.stringify([...collected]));
 
 /* ---------------------------------------------------------------------
- * 音效（Web Audio 合成，柔和）与语音（Web Speech）
+ * 音效与语音：全部读取本地 audio 文件夹的 mp3 播放（替换/新增音频无需改代码）
+ *   语音映射表 AUD = { key: [文件名, 中文台词, 英文台词] }
+ *   音效 sound_attach.mp3（吸附叮咚）/ sound_click.mp3（按钮）/ sound_hint.mp3（提示）
+ *   / sound_complete.mp3（通关庆祝）
  * --------------------------------------------------------------------- */
-const AudioSys = {
-  ctx: null,
-  init() {
-    try {
-      if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); }
-      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-    } catch (e) { /* 无音频环境时静默 */ }
-  },
-  tone(f, delay, dur, vol, type) {
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime + delay;
-    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-    o.type = type || 'sine'; o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.025);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(this.ctx.destination);
-    o.start(t); o.stop(t + dur + 0.05);
-  },
-  ok() { return this.ctx && S.sfx && !S.muted; },
-  click() { if (this.ok()) this.tone(720, 0, 0.1, 0.07); },
-  snap() { if (this.ok()) [1046.5, 1318.5, 1568].forEach((f, i) => this.tone(f, i * 0.09, 0.4, 0.11)); },
-  hint() { if (this.ok()) { this.tone(880, 0, 0.35, 0.07); this.tone(1174.7, 0.16, 0.4, 0.07); } },
-  win() {
-    if (!this.ok()) return;
-    [523.3, 659.3, 784, 1046.5, 784, 1046.5, 1318.5].forEach((f, i) => { this.tone(f, i * 0.15, 0.5, 0.11); this.tone(f / 2, i * 0.15, 0.5, 0.05, 'triangle'); });
-  }
+const AUD = {
+  /* 通用鼓励（吸附成功随机播放） */
+  encourage_01: ['encourage_01.mp3', '太棒啦！', 'Great job!'],
+  encourage_02: ['encourage_02.mp3', '放得真好～', 'Nice placement!'],
+  encourage_03: ['encourage_03.mp3', '你真厉害！', 'You are amazing!'],
+  encourage_04: ['encourage_04.mp3', '哇，答对咯！', 'Wow, you got it!'],
+  encourage_05: ['encourage_05.mp3', '好棒呀小朋友！', 'Well done, superstar!'],
+  encourage_06: ['encourage_06.mp3', '继续加油！', 'Keep it up!'],
+  /* 提示语音（可选文件，缺失时静音） */
+  hint: ['hint_voice.mp3', '放这里试试', 'Try putting it here'],
+  /* 各关卡：通关祝贺 + 科普介绍（key = pass/intro_ + 载具 id） */
+  pass_car:    ['pass_car.mp3',    '恭喜你，拼好小汽车啦！', 'You built the little car!'],
+  intro_car:   ['intro_car.mp3',   '小汽车可以载着我们出门游玩。', 'A little car takes us out to play.'],
+  pass_taxi:   ['pass_taxi.mp3',   '恭喜你，拼好出租车啦！', 'You built the taxi!'],
+  intro_taxi:  ['intro_taxi.mp3',  '出租车可以接送乘客去目的地。', 'A taxi takes passengers where they want to go.'],
+  pass_ship:   ['pass_ship.mp3',   '恭喜你，拼好轮船啦！', 'You built the ship!'],
+  intro_ship:  ['intro_ship.mp3',  '轮船可以在大海上航行。', 'A ship sails across the sea.'],
+  pass_plane:  ['pass_plane.mp3',  '恭喜你，拼好飞机啦！', 'You built the airplane!'],
+  intro_plane: ['intro_plane.mp3', '飞机可以带着大家在天上飞行。', 'An airplane carries everyone in the sky.'],
+  pass_truck:  ['pass_truck.mp3',  '恭喜你，拼好消防车啦！', 'You built the fire truck!'],
+  intro_truck: ['intro_truck.mp3', '消防车可以帮助消防员灭火救人。', 'A fire truck helps firefighters put out fires.'],
+  pass_police: ['pass_police.mp3', '恭喜你，拼好警车啦！', 'You built the police car!'],
+  intro_police: ['intro_police.mp3', '警车可以帮助警察叔叔维护秩序。', 'A police car helps officers keep order.'],
+  pass_lorry:  ['pass_lorry.mp3',  '恭喜你，拼好货车啦！', 'You built the cargo truck!'],
+  intro_lorry: ['intro_lorry.mp3', '货车可以运送很多货物。', 'A cargo truck carries lots of goods.'],
+  /* 音效 */
+  sfx_attach:   ['sound_attach.mp3'],
+  sfx_complete: ['sound_complete.mp3'],
+  sfx_click:    ['sound_click.mp3'],
+  sfx_hint:     ['sound_hint.mp3']
 };
 
-const voiceCache = { zh: null, en: null };
-function pickVoice(lang) {
-  if (!('speechSynthesis' in window)) return null;
-  const code = lang === 'en' ? 'en' : 'zh';
-  const all = speechSynthesis.getVoices().filter(v => (v.lang || '').toLowerCase().startsWith(code));
-  if (!all.length) return null;
-  const pref = code === 'zh'
-    ? /child|kid|童|xiaoye|xiaoxiao|yaoyao|huihui|tingting|mei|lili|female|wanwang|wanwan/i
-    : /child|kid|samantha|karen|moira|tessa|zira|jenny|aria|ava|allison|susan|female|google us english/i;
-  return all.find(v => pref.test(v.name)) || all[0];
-}
-if ('speechSynthesis' in window) {
-  voiceCache.zh = pickVoice('zh'); voiceCache.en = pickVoice('en');
-  speechSynthesis.onvoiceschanged = () => { voiceCache.zh = pickVoice('zh'); voiceCache.en = pickVoice('en'); };
-}
-function speak(text, queue) {
-  if (!S.voice || S.muted || !('speechSynthesis' in window)) return;
-  try {
-    if (!queue) speechSynthesis.cancel();     // queue=true 时接在上一句后面继续播放
-    const u = new SpeechSynthesisUtterance(text);
-    const en = S.lang === 'en';
-    u.lang = en ? 'en-US' : 'zh-CN'; u.rate = en ? 0.95 : 0.9; u.pitch = 1.5; u.volume = 1;
-    const key = en ? 'en' : 'zh';
-    if (!voiceCache[key]) voiceCache[key] = pickVoice(key);
-    if (voiceCache[key]) u.voice = voiceCache[key];
-    speechSynthesis.speak(u);
-  } catch (e) { /* ignore */ }
-}
+const AudioSys = {
+  cache: {},                                   // 文件名 -> Audio 元素
+  load(file) {
+    if (!this.cache[file]) {
+      try { this.cache[file] = new Audio('audio/' + file); } catch (e) { return null; }
+      this.cache[file].load();
+    }
+    return this.cache[file];
+  },
+  play(file, vol) {
+    if (!S.sfx || S.muted) return;
+    const a = this.load(file);
+    if (!a) return;
+    try { a.currentTime = 0; a.volume = vol == null ? 0.6 : vol; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* ignore */ }
+  },
+  click() { this.play(AUD.sfx_click[0], 0.35); },
+  snap() { this.play(AUD.sfx_attach[0], 0.6); },
+  hint() { this.play(AUD.sfx_hint[0], 0.45); },
+  win() { this.play(AUD.sfx_complete[0], 0.65); },
+  init() { /* 兼容旧调用点：提前预热缓存（浏览器手势后才有意义） */ }
+};
+
+const VoiceSys = {
+  lastKey: -1,
+  cur: null,
+  pending: null,                               // 排队待播的科普（通关语结束后接续）
+  play(key, queue) {
+    if (!S.voice || S.muted) return;
+    const item = AUD[key];
+    if (!item) return;
+    const a = AudioSys.load(item[0]);
+    if (!a) return;
+    if (!queue) VoiceSys.stop();               // queue=true 时接在上一句后面继续播放（通关语 → 科普语）
+    const start = () => {
+      if (!S.voice || S.muted) { VoiceSys.pending = null; return; }   // 排队期间被静音/关闭则取消
+      try { a.currentTime = 0; a.volume = 1; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* ignore */ }
+      VoiceSys.cur = a;
+    };
+    if (queue && VoiceSys.cur && !VoiceSys.cur.paused) {
+      VoiceSys.pending = a;
+      VoiceSys.cur.addEventListener('ended', start, { once: true });
+    } else {
+      start();
+    }
+  },
+  stop() {
+    if (VoiceSys.cur) { try { VoiceSys.cur.pause(); VoiceSys.cur.currentTime = 0; } catch (e) { /* ignore */ } }
+    VoiceSys.cur = null;
+    VoiceSys.pending = null;
+  },
+  encourage() {
+    const keys = [1, 2, 3, 4, 5, 6].map(i => 'encourage_0' + i).filter(k => AUD[k]);
+    let i = Math.floor(Math.random() * keys.length);
+    if (keys.length > 1 && i === this.lastKey) i = (i + 1) % keys.length;   // 避免连续重复同一条
+    this.lastKey = i;
+    this.play(keys[i]);
+  },
+  pass(id) { this.play('pass_' + id); },
+  intro(id, queue) { this.play('intro_' + id, queue); }
+};
+function speak(key, queue) { VoiceSys.play(key, queue); }
 
 /* ---------------------------------------------------------------------
  * DOM 引用 & 页面切换
@@ -898,8 +935,7 @@ function snapPart(part) {
   part.el.classList.add('snapped');
   fxAt(part.cx, part.cy);
   AudioSys.snap();
-  const lines = t().praise;
-  speak(lines[Math.floor(Math.random() * lines.length)]);
+  VoiceSys.encourage();
   updateProgress();
   resetIdle();
   setTimeout(() => { insertByZ(partHomeLayer(part), part.el, part.z); part.el.classList.remove('anim'); part.art.style.transform = ''; }, 340);
@@ -959,7 +995,7 @@ function showHint(auto) {
   $('#hintText').classList.add('show');
   if (!auto) AudioSys.hint();
   $('#hintText').textContent = t().hintText;
-  speak(t().hintSpeech);
+  speak('hint');
   state.hintTimer = setTimeout(() => {
     g.style.display = 'none';
     part.ghost.classList.remove('hint');
@@ -1004,7 +1040,7 @@ function enterBuild(v) {
   buildScene(v);
   refreshHintBtn();
   show('build');
-  speak(t().intro(vname(v)));
+  speak('intro_' + v.id);   // 进入关卡的开场语音：可以复用科普音频，也可单独录 intro_<id>.mp3
 }
 
 function showReward() {
@@ -1028,8 +1064,8 @@ function showReward() {
   }
   show('reward');
   AudioSys.win();
-  speak(t().congrats(vname(v)));
-  if (v.fact && S.facts) speak(v.fact[S.lang === 'en' ? 1 : 0], true);   // 轻科普台词（可在设置中关闭）
+  VoiceSys.pass(v.id);
+  if (v.fact && S.facts) VoiceSys.intro(v.id, true);   // 轻科普台词接在通关语之后（可在设置中关闭）
 }
 
 function renderCollection() {
@@ -1067,7 +1103,7 @@ function renderMute() {
     b.classList.toggle('en', S.lang === 'en');
     b.title = S.muted ? (S.lang === 'en' ? 'Click to turn sound on' : '点击开启声音') : (S.lang === 'en' ? 'Click to mute' : '点击静音');
   });
-  if (S.muted && 'speechSynthesis' in window) { try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } }
+  if (S.muted) VoiceSys.stop();
 }
 
 /* ---------- 设置 ---------- */
@@ -1123,7 +1159,7 @@ function applyLang() {
 function toggleLang() {
   S.lang = S.lang === 'en' ? 'zh' : 'en';
   saveS();
-  if ('speechSynthesis' in window) { try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } }
+  VoiceSys.stop();
   applyLang();
 }
 

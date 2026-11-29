@@ -114,6 +114,8 @@
   .vcard.taxi { background: linear-gradient(#eef8ff, #d8eefa); }
   .vcard.ship { background: linear-gradient(#fff8ef, #ffecd8); }
   .vcard.plane { background: linear-gradient(#f3f9fd, #dcecf9); }
+  .vcard.truck { background: linear-gradient(#fff1ee, #ffe1da); }
+  .vcard.police { background: linear-gradient(#f3f8ff, #deeafb); }
   .home-actions { display: flex; gap: calc(var(--u) * 2.5); margin-top: calc(var(--u) * 4.2); }
 
   /* ================= 拼装页 ================= */
@@ -195,6 +197,10 @@
   .reward .vehicle { width: 46%; margin-top: 1%; filter: drop-shadow(0 1.4em 1.2em rgba(80,120,160,.22)); }
   .reward .vehicle.hop { animation: hop 1.6s ease-in-out infinite; }
   .reward .vehicle.float { animation: floatSlow 3.2s ease-in-out infinite; }   /* 飞机：缓慢上下轻轻浮动 */
+  .reward .vehicle.sway { animation: sway 2.8s ease-in-out infinite; }         /* 消防车：左右轻微晃动 */
+  .reward .vehicle.sway .ladderB { animation: ladderBob 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: 100% 100%; } /* 云梯轻轻上下摆动 */
+  .reward .vehicle.sway .beaconB .beaconBlue { animation: beaconDim 2.4s ease-in-out infinite; } /* 警灯：缓慢柔和明暗闪烁 */
+  .reward .vehicle.sway .beaconB .beaconRed { animation: beaconDim 2.4s ease-in-out infinite reverse; }
   .reward .vehicle svg { width: 100%; height: auto; }
   .reward-actions { display: flex; gap: calc(var(--u) * 3); margin-top: 2.5%; }
   .cf { position: absolute; animation: floatUp var(--d) ease-in-out var(--delay) infinite; opacity: .85; }
@@ -229,6 +235,8 @@
   .slot.open.taxi { background: linear-gradient(#e8f5fe, #d3ecfa); }
   .slot.open.ship { background: linear-gradient(#e9f8ee, #d4f0dd); }
   .slot.open.plane { background: linear-gradient(#f2f9fd, #dbeef9); }
+  .slot.open.truck { background: linear-gradient(#fdf1ee, #fae0d9); }
+  .slot.open.police { background: linear-gradient(#f0f6ff, #dceafd); }
   .slot .name { position: absolute; bottom: 5%; font-size: calc(var(--u) * 1.7); font-weight: 900; color: #7a6a58; }
   .collection .btn { margin: calc(var(--u) * 1.8) 0 calc(var(--u) * 2.6); }
 
@@ -259,6 +267,9 @@
   @keyframes ringPop { 0% { transform: scale(.5); opacity: .9; } 100% { transform: scale(1.5); opacity: 0; } }
   @keyframes hop { 0%,100% { transform: translateY(0) rotate(0); } 12% { transform: translateY(-3%) rotate(-2deg); } 24% { transform: translateY(0) rotate(1deg); } 36% { transform: translateY(-1.5%) rotate(0); } 48% { transform: translateY(0); } }
   @keyframes floatSlow { 0%,100% { transform: translateY(2.5%) rotate(-1deg); } 50% { transform: translateY(-2.5%) rotate(1deg); } }
+  @keyframes sway { 0%,100% { transform: rotate(-1.2deg) translateY(0); } 50% { transform: rotate(1.2deg) translateY(-1%); } }
+  @keyframes ladderBob { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-3.5deg); } }
+  @keyframes beaconDim { 0%,100% { opacity: 1; } 50% { opacity: .38; } }
   @keyframes floatUp { 0% { transform: translate(0, calc(var(--u)*2)) rotate(0); } 50% { transform: translate(calc(var(--tx)), calc(var(--u)*-3)) rotate(20deg); } 100% { transform: translate(0, calc(var(--u)*2)) rotate(0); } }
   @keyframes slotGlow { 0%,100% { box-shadow: 0 0 0 calc(var(--u)*.35) #fff6d8, 0 calc(var(--u)*.6) calc(var(--u)*1.6) rgba(200,170,120,.28); } 50% { box-shadow: 0 0 0 calc(var(--u)*.5) #fffbe8, 0 calc(var(--u)*.6) calc(var(--u)*2) rgba(200,170,120,.35); } }
   @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2.5%); } }
@@ -373,7 +384,7 @@ const I18N = {
     setTitle: 'Settings', setVoice: 'Voice praise', setSfx: 'Sound effects', setAuto: 'Auto hints', setFacts: 'Fun facts', ok: 'OK', langBtn: '中'
   }
 };
-const VNAME = { car: ['小汽车', 'Little Car'], taxi: ['出租车', 'Taxi'], ship: ['轮船', 'Ship'], plane: ['飞机', 'Airplane'] };
+const VNAME = { car: ['小汽车', 'Little Car'], taxi: ['出租车', 'Taxi'], ship: ['轮船', 'Ship'], plane: ['飞机', 'Airplane'], truck: ['消防车', 'Fire Truck'], police: ['警车', 'Police Car'] };
 const t = () => I18N[S.lang] || I18N.zh;
 const vname = (v) => VNAME[v.id][S.lang === 'en' ? 1 : 0];
 
@@ -545,6 +556,81 @@ const VEHICLES = [
     base: `
       <path d="M 96,114 Q 30,114 30,150 Q 30,186 96,186 Z" fill="#FF8A7A" stroke="#D9663F" stroke-width="4" stroke-linejoin="round"/>
       <path d="M 42,136 Q 36,150 42,164" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>`
+  },
+  // 消防车：车头朝左。车身是最大的零件，base 只保留车尾踏板作为固定锚点（阴影画在 baseUnder）。
+  // 云梯的 art 包在 class="ladderB" 的组里，奖励页通过它实现“云梯轻轻上下摆动”。
+  {
+    id: 'truck', name: '消防车', theme: 'truck', card: 'truck', anim: 'sway',
+    fact: ['消防车可以帮助消防员灭火救人。', 'Fire trucks help firefighters put out fires and rescue people.'],
+    parts: [
+      { id: 'body', name: '车身', layer: 'over', z: 1, dragScale: 0.6, art: `
+        <path d="M 56,228 L 56,208 Q 56,166 80,148 L 98,134 Q 108,126 122,126 L 176,126 Q 194,126 202,142 L 218,172 Q 222,178 232,178 L 440,178 Q 478,182 478,206 L 478,214 Q 478,228 462,228 Z"
+          fill="#F2665A" stroke="#C74A3C" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M 106,170 L 114,148 Q 118,140 128,140 L 160,140 Q 170,140 172,150 L 176,170 Z"
+          fill="#dff3fb" stroke="#C74A3C" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M 132,148 L 126,162 M 154,146 L 150,160" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+        <path d="M 200,180 L 200,228" fill="none" stroke="#C74A3C" stroke-width="3" stroke-linecap="round"/>
+        <rect x="206" y="196" width="14" height="6" rx="3" fill="#fff" opacity=".85"/>
+        <rect x="236" y="196" width="230" height="13" rx="6.5" fill="#fff" opacity=".8"/>
+        <rect x="60" y="206" width="90" height="13" rx="6.5" fill="#FFE1DB"/>` },
+      { id: 'wheels', name: '车轮', layer: 'under', z: 1, art: WHEEL(120) + WHEEL(375) },
+      { id: 'ladder', name: '云梯', layer: 'over', z: 3, art: `
+        <rect x="408" y="168" width="46" height="14" rx="6" fill="#FFD34D" stroke="#E3A72F" stroke-width="3.5"/>
+        <g class="ladderB">
+          <path d="M 439,156 L 259,54 L 241,86 L 421,188 Z" fill="#FFD34D" stroke="#E3A72F" stroke-width="4" stroke-linejoin="round"/>
+          ${[0.12, 0.26, 0.40, 0.54, 0.68, 0.82].map(t =>
+            `<path d="M ${(439 - 180 * t).toFixed(1)},${(156 - 102 * t).toFixed(1)} L ${(421 - 180 * t).toFixed(1)},${(188 - 102 * t).toFixed(1)}" fill="none" stroke="#E3A72F" stroke-width="5" stroke-linecap="round"/>`).join('')}
+          <path d="M 433,160 L 253,58" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".55"/>
+        </g>` },
+      { id: 'light', name: '车灯', layer: 'over', z: 2, art: `
+        <path d="M 124,126 L 124,112 Q 124,94 142,92 L 160,92 Q 178,94 178,112 L 178,126 Z"
+          fill="#E85555" stroke="#B23A30" stroke-width="4" stroke-linejoin="round"/>
+        <circle cx="141" cy="106" r="6" fill="#ff9c94"/>
+        <rect x="118" y="124" width="66" height="8" rx="4" fill="#C74A3C"/>
+        <circle cx="62" cy="184" r="14" fill="#fff6c9" stroke="#C74A3C" stroke-width="3.5"/>
+        <circle cx="58" cy="180" r="4.5" fill="#fff"/>` }
+    ],
+    baseUnder: `<ellipse cx="255" cy="290" rx="250" ry="13" fill="#ead9c0" opacity=".7"/>`,
+    base: `<rect x="434" y="230" width="46" height="16" rx="8" fill="#C74A3C" stroke="#A83E33" stroke-width="3"/>`
+  },
+  // 警车：车头朝左。白色车身 + 蓝色腰线；警灯包在 class="beaconB" 的组里，奖励页缓慢柔和明暗闪烁。
+  {
+    id: 'police', name: '警车', theme: 'police', card: 'police', anim: 'sway',
+    fact: ['警车可以帮助警察叔叔维护秩序。', 'Police cars help police officers keep order.'],
+    parts: [
+      { id: 'body', name: '车身主体', layer: 'over', z: 1, dragScale: 0.6, art: `
+        <path d="M 42,228 L 42,206 Q 42,170 66,152 L 84,138 Q 94,130 108,130 L 118,116 Q 128,106 142,106 L 288,106 Q 306,106 316,120 L 344,158 Q 352,172 370,176 L 440,178 Q 478,182 478,206 L 478,214 Q 478,228 462,228 Z"
+          fill="#F7FAFC" stroke="#3F6FA8" stroke-width="4" stroke-linejoin="round"/>
+        <rect x="48" y="196" width="428" height="16" rx="8" fill="#4A8FD8"/>
+        <path d="M 204,172 L 204,228" fill="none" stroke="#3F6FA8" stroke-width="3" stroke-linecap="round"/>
+        <rect x="210" y="184" width="14" height="6" rx="3" fill="#3F6FA8"/>
+        <circle cx="62" cy="184" r="13" fill="#fff6c9" stroke="#3F6FA8" stroke-width="3.5"/>
+        <circle cx="58" cy="180" r="4" fill="#fff"/>` },
+      { id: 'wheels', name: '车轮', layer: 'under', z: 1, art: WHEEL(120) + WHEEL(375) },
+      { id: 'beacon', name: '车顶警灯', layer: 'over', z: 4, art: `
+        <rect x="184" y="98" width="64" height="10" rx="5" fill="#2F5F95"/>
+        <g class="beaconB">
+          <path class="beaconBlue" d="M 188,98 L 188,86 Q 188,76 198,76 L 212,76 Q 222,76 222,86 L 222,98 Z"
+            fill="#4FA9DD" stroke="#2F7FBF" stroke-width="3.5" stroke-linejoin="round"/>
+          <path class="beaconRed" d="M 222,98 L 222,86 Q 222,76 232,76 L 246,76 Q 256,76 256,86 L 256,98 Z"
+            fill="#E85555" stroke="#B23A30" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M 196,84 L 202,80 M 230,84 L 236,80" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".65"/>
+        </g>` },
+      { id: 'windows', name: '车窗', layer: 'over', z: 2, art: `
+        <path d="M 126,158 L 136,126 Q 140,116 152,116 L 184,116 L 184,158 Z"
+          fill="#dff3fb" stroke="#3F6FA8" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M 198,116 L 280,116 Q 292,116 300,126 L 320,158 L 198,158 Z"
+          fill="#dff3fb" stroke="#3F6FA8" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M 154,124 L 146,146 M 216,124 L 206,146" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>` },
+      { id: 'badge', name: '车门标识', layer: 'over', z: 3, art: `
+        <rect x="236" y="172" width="96" height="34" rx="9" fill="#fff" stroke="#3F6FA8" stroke-width="3.5"/>
+        <circle cx="250" cy="189" r="6" fill="#FFD34D" stroke="#E3A72F" stroke-width="2"/>
+        <text x="288" y="195" text-anchor="middle" font-size="15" font-weight="900" font-family="Arial, sans-serif" fill="#2F7FBF">POLICE</text>` }
+    ],
+    baseUnder: `<ellipse cx="255" cy="290" rx="250" ry="13" fill="#ead9c0" opacity=".7"/>`,
+    base: `
+      <rect x="26" y="200" width="52" height="22" rx="10" fill="#dfe3ea" stroke="#3F6FA8" stroke-width="3.5"/>
+      <rect x="464" y="200" width="24" height="22" rx="8" fill="#dfe3ea" stroke="#3F6FA8" stroke-width="3.5"/>`
   }
 ];
 

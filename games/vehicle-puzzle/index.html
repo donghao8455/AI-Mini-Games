@@ -116,6 +116,7 @@
   .vcard.plane { background: linear-gradient(#f3f9fd, #dcecf9); }
   .vcard.truck { background: linear-gradient(#fff1ee, #ffe1da); }
   .vcard.police { background: linear-gradient(#f3f8ff, #deeafb); }
+  .vcard.lorry { background: linear-gradient(#f1f9ef, #ddf0d8); }
   .home-actions { display: flex; gap: calc(var(--u) * 2.5); margin-top: calc(var(--u) * 4.2); }
 
   /* ================= 拼装页 ================= */
@@ -201,6 +202,7 @@
   .reward .vehicle.sway .ladderB { animation: ladderBob 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: 100% 100%; } /* 云梯轻轻上下摆动 */
   .reward .vehicle.sway .beaconB .beaconBlue { animation: beaconDim 2.4s ease-in-out infinite; } /* 警灯：缓慢柔和明暗闪烁 */
   .reward .vehicle.sway .beaconB .beaconRed { animation: beaconDim 2.4s ease-in-out infinite reverse; }
+  .reward .vehicle.drive { animation: driveMove 3.4s ease-in-out infinite; }   /* 货车：缓慢前后小幅移动 */
   .reward .vehicle svg { width: 100%; height: auto; }
   .reward-actions { display: flex; gap: calc(var(--u) * 3); margin-top: 2.5%; }
   .cf { position: absolute; animation: floatUp var(--d) ease-in-out var(--delay) infinite; opacity: .85; }
@@ -218,7 +220,7 @@
     margin-top: calc(var(--u) * 3.2); width: 92%; flex: 1;
     background: rgba(255,255,255,.45); border-radius: calc(var(--u) * 2.4);
     box-shadow: inset 0 0 0 calc(var(--u)*.3) #fff;
-    display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr);
+    display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr;   /* 列数由 renderCollection 按关卡数动态设置 */
     gap: calc(var(--u) * 2.4); padding: calc(var(--u) * 2.2);
   }
   .slot {
@@ -237,6 +239,7 @@
   .slot.open.plane { background: linear-gradient(#f2f9fd, #dbeef9); }
   .slot.open.truck { background: linear-gradient(#fdf1ee, #fae0d9); }
   .slot.open.police { background: linear-gradient(#f0f6ff, #dceafd); }
+  .slot.open.lorry { background: linear-gradient(#eff8ec, #dbefd5); }
   .slot .name { position: absolute; bottom: 5%; font-size: calc(var(--u) * 1.7); font-weight: 900; color: #7a6a58; }
   .collection .btn { margin: calc(var(--u) * 1.8) 0 calc(var(--u) * 2.6); }
 
@@ -270,6 +273,7 @@
   @keyframes sway { 0%,100% { transform: rotate(-1.2deg) translateY(0); } 50% { transform: rotate(1.2deg) translateY(-1%); } }
   @keyframes ladderBob { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-3.5deg); } }
   @keyframes beaconDim { 0%,100% { opacity: 1; } 50% { opacity: .38; } }
+  @keyframes driveMove { 0%,100% { transform: translateX(-1.4%) rotate(-.5deg); } 50% { transform: translateX(1.4%) rotate(.5deg); } }
   @keyframes floatUp { 0% { transform: translate(0, calc(var(--u)*2)) rotate(0); } 50% { transform: translate(calc(var(--tx)), calc(var(--u)*-3)) rotate(20deg); } 100% { transform: translate(0, calc(var(--u)*2)) rotate(0); } }
   @keyframes slotGlow { 0%,100% { box-shadow: 0 0 0 calc(var(--u)*.35) #fff6d8, 0 calc(var(--u)*.6) calc(var(--u)*1.6) rgba(200,170,120,.28); } 50% { box-shadow: 0 0 0 calc(var(--u)*.5) #fffbe8, 0 calc(var(--u)*.6) calc(var(--u)*2) rgba(200,170,120,.35); } }
   @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2.5%); } }
@@ -384,7 +388,7 @@ const I18N = {
     setTitle: 'Settings', setVoice: 'Voice praise', setSfx: 'Sound effects', setAuto: 'Auto hints', setFacts: 'Fun facts', ok: 'OK', langBtn: '中'
   }
 };
-const VNAME = { car: ['小汽车', 'Little Car'], taxi: ['出租车', 'Taxi'], ship: ['轮船', 'Ship'], plane: ['飞机', 'Airplane'], truck: ['消防车', 'Fire Truck'], police: ['警车', 'Police Car'] };
+const VNAME = { car: ['小汽车', 'Little Car'], taxi: ['出租车', 'Taxi'], ship: ['轮船', 'Ship'], plane: ['飞机', 'Airplane'], truck: ['消防车', 'Fire Truck'], police: ['警车', 'Police Car'], lorry: ['货车', 'Cargo Truck'] };
 const t = () => I18N[S.lang] || I18N.zh;
 const vname = (v) => VNAME[v.id][S.lang === 'en' ? 1 : 0];
 
@@ -631,6 +635,41 @@ const VEHICLES = [
     base: `
       <rect x="26" y="200" width="52" height="22" rx="10" fill="#dfe3ea" stroke="#3F6FA8" stroke-width="3.5"/>
       <rect x="464" y="200" width="24" height="22" rx="8" fill="#dfe3ea" stroke="#3F6FA8" stroke-width="3.5"/>`
+  },
+  // 货车：车头朝左。绿色车头 + 白色货箱；货箱是最大的零件（dragScale 调小）。
+  {
+    id: 'lorry', name: '货车', theme: 'lorry', card: 'lorry', anim: 'drive',
+    fact: ['货车可以运送很多货物。', 'Cargo trucks carry lots of goods.'],
+    parts: [
+      { id: 'cab', name: '车头', layer: 'over', z: 2, art: `
+        <path d="M 44,214 L 44,172 Q 44,128 90,128 L 148,128 Q 166,128 176,144 L 192,172 Q 196,180 204,182 L 204,214 Z"
+          fill="#8FD98A" stroke="#5FA352" stroke-width="4" stroke-linejoin="round"/>
+        <rect x="44" y="196" width="152" height="12" rx="6" fill="#5FA352" opacity=".55"/>
+        <path d="M 96,182 L 96,214" fill="none" stroke="#5FA352" stroke-width="3" stroke-linecap="round"/>
+        <rect x="102" y="188" width="13" height="6" rx="3" fill="#fff" opacity=".85"/>` },
+      { id: 'cargo', name: '货箱', layer: 'over', z: 1, dragScale: 0.75, art: `
+        <rect x="196" y="64" width="272" height="150" rx="12" fill="#F5F8FB" stroke="#8FA3B8" stroke-width="4"/>
+        ${[240, 284, 328, 372, 416].map(x =>
+          `<path d="M ${x},78 L ${x},200" stroke="#E3EBF2" stroke-width="7" stroke-linecap="round"/>`).join('')}
+        <rect x="208" y="186" width="248" height="16" rx="8" fill="#CFEBC8"/>
+        <circle cx="228" cy="100" r="13" fill="#FFD34D" stroke="#E3A72F" stroke-width="3"/>` },
+      { id: 'wheels', name: '车轮', layer: 'under', z: 1, art: WHEEL(120) + WHEEL(375) },
+      { id: 'windows', name: '车窗', layer: 'over', z: 3, art: `
+        <path d="M 62,166 L 70,144 Q 74,136 86,136 L 106,136 L 106,166 Z"
+          fill="#dff3fb" stroke="#5FA352" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M 118,136 L 146,136 Q 158,136 162,148 L 166,166 L 118,166 Z"
+          fill="#dff3fb" stroke="#5FA352" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M 82,144 L 76,158 M 132,144 L 126,158" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>` },
+      { id: 'mirror', name: '后视镜', layer: 'over', z: 4, art: `
+        <rect x="22" y="94" width="52" height="54" class="hit"/>
+        <path d="M 58,136 L 50,124" fill="none" stroke="#5FA352" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="46" cy="115" rx="11" ry="14" fill="#dff3fb" stroke="#5FA352" stroke-width="3.5"/>
+        <path d="M 42,108 L 40,122" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".8"/>` }
+    ],
+    baseUnder: `<ellipse cx="255" cy="290" rx="250" ry="13" fill="#ead9c0" opacity=".7"/>`,
+    base: `
+      <rect x="26" y="196" width="48" height="20" rx="9" fill="#dfe3ea" stroke="#5FA352" stroke-width="3.5"/>
+      <rect x="432" y="216" width="46" height="14" rx="7" fill="#8FA3B8" stroke="#6E8296" stroke-width="3"/>`
   }
 ];
 
@@ -996,6 +1035,8 @@ function showReward() {
 function renderCollection() {
   const g = $('#grid');
   g.innerHTML = '';
+  const cols = VEHICLES.length <= 6 ? 3 : 4;               // 超过 6 关改为 4 列，行数自动增加
+  g.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
   VEHICLES.forEach(v => {
     const d = document.createElement('div');
     if (collected.has(v.id)) {
@@ -1007,7 +1048,8 @@ function renderCollection() {
     }
     g.appendChild(d);
   });
-  for (let i = VEHICLES.length; i < 6; i++) {
+  const total = Math.max(6, Math.ceil(VEHICLES.length / cols) * cols);
+  for (let i = VEHICLES.length; i < total; i++) {
     const d = document.createElement('div');
     d.className = 'slot locked';
     d.innerHTML = `<div class="empty">${ICONS.star}<span>${t().comingSoon}</span></div>`;

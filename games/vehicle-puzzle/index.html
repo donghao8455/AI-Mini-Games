@@ -738,10 +738,12 @@ const AudioSys = {
   cache: {},                                   // 文件名 -> Audio 元素
   failed: {},                                  // 文件名 -> 加载失败原因（key 存在即表示该文件加载失败）
   warned: false,
+  warmed: false,
   load(file) {
     if (!this.cache[file]) {
       let a;
       try { a = new Audio('audio/' + file); } catch (e) { return null; }
+      a.preload = 'auto';
       a.addEventListener('error', () => AudioSys.fail(file), { once: true });   // 取不到文件时记录原因，不再静默
       this.cache[file] = a;
       a.load();
@@ -752,13 +754,29 @@ const AudioSys = {
     if (!S.sfx || S.muted) return;
     const a = this.load(file);
     if (!a) return;
-    try { a.currentTime = 0; a.volume = vol == null ? 0.6 : vol; const pr = a.play(); if (pr && pr.catch) pr.catch(e => AudioSys.report(file, e)); } catch (e) { /* ignore */ }
+    a.volume = vol == null ? 0.6 : vol;
+    // 只有拿到元数据后才能 seek：readyState=0 时设置 currentTime 会抛异常或被挂起。
+    // 原来它和 play() 挤在同一个 try 里，一旦抛错连 play() 都被跳过，还被 catch{} 静默吞掉。
+    try { if (a.readyState > 0) a.currentTime = 0; } catch (e) { /* 忽略，播放仍从头开始 */ }
+    try {
+      const pr = a.play();
+      if (pr && pr.catch) pr.catch(e => AudioSys.report(file, e));
+    } catch (e) { AudioSys.report(file, e); }
   },
   click() { this.play(AUD.sfx_click[0], 0.35); },
   snap() { this.play(AUD.sfx_attach[0], 0.6); },
   hint() { this.play(AUD.sfx_hint[0], 0.45); },
   win() { this.play(AUD.sfx_complete[0], 0.65); },
-  init() { /* 兼容旧调用点：提前预热缓存（浏览器手势后才有意义） */ },
+  /* 预热：把入场语/音效优先加载好，避免首次播放时 readyState=0 带来的延迟与竞态。
+     在首次用户手势内调用；重复调用无副作用。 */
+  init() {
+    if (this.warmed) return;
+    this.warmed = true;
+    const keys = Object.keys(AUD);
+    const first = keys.filter(k => k.indexOf('intro_') === 0 || k.indexOf('sfx_') === 0);
+    const rest = keys.filter(k => k.indexOf('encourage_') === 0 || k === 'hint');
+    first.concat(rest).forEach(k => { const f = AUD[k][0]; if (f) this.load(f); });
+  },
   /* ---- 诊断：音频取不到 / 播放被拒时给出可见提示（原来一律静默吞掉，出问题时毫无线索） ---- */
   fail(file) {
     const a = this.cache[file];
@@ -768,7 +786,18 @@ const AudioSys = {
     if (tried.length && tried.every(f => this.failed[f])) this.warnEnv();   // 一个都加载不到 → 当前环境取不到 audio 目录
   },
   report(file, e) {
-    console.warn('[拼拼乐·音频] 播放被拒绝 ' + file + '：' + (e && e.name) + (e && e.message ? ' - ' + e.message : ''));
+    const name = e && e.name;
+    console.warn('[拼拼乐·音频] 播放被拒绝 ' + file + '：' + name + (e && e.message ? ' - ' + e.message : ''));
+    // 无用户手势时浏览器会拒绝 play()：给出可见提示，而不是只写一行 console
+    if (name === 'NotAllowedError' && !this.warned) {
+      const el = document.getElementById('audioWarn');
+      if (el && !el.classList.contains('show')) {
+        el.textContent = S.lang === 'en'
+          ? 'Tap the screen once to turn on sound'
+          : '点一下屏幕，就能听到声音啦';
+        el.classList.add('show');
+      }
+    }
   },
   warnEnv() {
     if (this.warned) return;
@@ -785,45 +814,82 @@ const AudioSys = {
   dismissWarn() { const el = document.getElementById('audioWarn'); if (el) el.classList.remove('show'); }
 };
 
+/* 语音调度：单一「当前语音」通道 + 优先级 + 序列令牌
+ *   level 2 = 关卡级（入场 / 通关祝贺 / 科普）：可打断互动级语音
+ *   level 1 = 互动级（吸附鼓励）：绝不打断关卡级，互动级之间也互不打断（不积压）
+ *   seq     = 播放序列令牌，stop() 或开启新序列时自增，令所有过期的 ended 回调失效
+ *   排队改用唯一的 onended 属性赋值（可覆盖），不再用 addEventListener 累积监听器
+ */
 const VoiceSys = {
   lastKey: -1,
   cur: null,
-  pending: null,                               // 排队待播的科普（通关语结束后接续）
-  play(key, queue) {
+  level: 0,
+  seq: 0,
+  play(key, queue, level) {
     if (!S.voice || S.muted) return;
     const item = AUD[key];
     if (!item) return;
     const a = AudioSys.load(item[0]);
     if (!a) return;
-    if (!queue) VoiceSys.stop();               // queue=true 时接在上一句后面继续播放（通关语 → 科普语）
-    const start = () => {
-      if (!S.voice || S.muted) { VoiceSys.pending = null; return; }   // 排队期间被静音/关闭则取消
-      try { a.currentTime = 0; a.volume = 1; const pr = a.play(); if (pr && pr.catch) pr.catch(e => AudioSys.report(item[0], e)); } catch (e) { /* ignore */ }
-      VoiceSys.cur = a;
-    };
-    if (queue && VoiceSys.cur && !VoiceSys.cur.paused) {
-      VoiceSys.pending = a;
-      VoiceSys.cur.addEventListener('ended', start, { once: true });
-    } else {
-      start();
+    const pri = level == null ? 2 : level;
+
+    // 科普语接在通关语之后排队
+    if (queue && this.cur && !this.cur.paused && this.level >= 2) {
+      const mySeq = this.seq;
+      this.cur.onended = () => {
+        if (mySeq !== VoiceSys.seq || !S.voice || S.muted) return;   // 序列已作废 / 已静音 → 丢弃
+        VoiceSys._start(a, pri);
+      };
+      return;
     }
+
+    // 「不打断」：当前有语音在播时，互动级语音一律让位（直接丢弃，不排队、不积压）
+    if (this.cur && !this.cur.paused) {
+      if (pri < this.level) return;                 // 互动级不能打断关卡级
+      if (pri === 1 && this.level === 1) return;    // 互动级之间也互不打断
+    }
+    this.seq++;                                     // 开启新序列，作废旧的 ended 回调
+    this._start(a, pri);
+  },
+  _start(a, pri) {
+    this._stopCur();                                // 先清掉旧语音的 onended，避免残留监听串台
+    const mySeq = this.seq;
+    const file = a.src.split('/').pop();
+    try { if (a.readyState > 0) a.currentTime = 0; } catch (e) { /* 忽略 */ }
+    a.volume = 1;
+    a.onended = () => {
+      if (mySeq !== VoiceSys.seq) return;
+      a.onended = null;
+      if (VoiceSys.cur === a) { VoiceSys.cur = null; VoiceSys.level = 0; }
+    };
+    try {
+      const pr = a.play();
+      if (pr && pr.catch) pr.catch(e => AudioSys.report(file, e));
+    } catch (e) { AudioSys.report(file, e); }
+    this.cur = a;
+    this.level = pri;
+  },
+  _stopCur() {
+    const c = this.cur;
+    if (c) { try { c.onended = null; c.pause(); c.currentTime = 0; } catch (e) { /* 忽略 */ } }
+    this.cur = null;
+    this.level = 0;
   },
   stop() {
-    if (VoiceSys.cur) { try { VoiceSys.cur.pause(); VoiceSys.cur.currentTime = 0; } catch (e) { /* ignore */ } }
-    VoiceSys.cur = null;
-    VoiceSys.pending = null;
+    this.seq++;
+    this._stopCur();
   },
   encourage() {
     const keys = [1, 2, 3, 4, 5, 6].map(i => 'encourage_0' + i).filter(k => AUD[k]);
     let i = Math.floor(Math.random() * keys.length);
     if (keys.length > 1 && i === this.lastKey) i = (i + 1) % keys.length;   // 避免连续重复同一条
     this.lastKey = i;
-    this.play(keys[i]);
+    this.play(keys[i], false, 1);                 // 互动级：不打断入场/通关/科普
   },
-  pass(id) { this.play('pass_' + id); },
-  intro(id, queue) { this.play('intro_' + id, queue); }
+  pass(id) { this.play('pass_' + id, false, 2); },
+  intro(id, queue) { this.play('intro_' + id, queue, 2); }
 };
-function speak(key, queue) { VoiceSys.play(key, queue); }
+function speak(key, queue, level) { VoiceSys.play(key, queue, level == null ? 2 : level); }
 
 /* ---------------------------------------------------------------------
  * DOM 引用 & 页面切换
@@ -1234,6 +1300,7 @@ $('#btnNext').addEventListener('click', click(() => {
 applyLang();
 renderHome();
 renderMute();
+AudioSys.init();
 
 /* 调试/直达入口：index.html#car / #taxi / #ship 直接进入对应拼装页 */
 (() => {

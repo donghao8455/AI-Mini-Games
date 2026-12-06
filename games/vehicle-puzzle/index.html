@@ -77,7 +77,7 @@
   .btn-round.txt.en { font-size: calc(var(--u) * 1.6); letter-spacing: .02em; }
 
   /* ================= 首页 ================= */
-  .home { justify-content: center; }
+  .home { justify-content: safe center; }   /* 内容超高时回退顶部对齐，避免标题被裁掉 */
   .home .blob {
     position: absolute; left: 5%; right: 5%; top: 1%; bottom: 0;
     border-radius: 50% / 46%;
@@ -85,13 +85,24 @@
     pointer-events: none;
   }
   .home .deco { position: absolute; font-size: calc(var(--u)*2.4); opacity: .8; animation: twinkle 3s ease-in-out infinite; pointer-events: none; }
-  .home > .title-cute, .home > .subtitle, .home > .cards, .home > .home-actions { position: relative; }
+  .home > .title-cute, .home > .subtitle, .home > .cards, .home > .cards-more, .home > .home-actions { position: relative; }
+  /* 卡片区：列数与卡片尺寸由 renderHome 按关卡数动态设置，行数过多时内部可滑动 */
   .cards {
-    display: flex; justify-content: center; gap: calc(var(--u) * 3.2); margin-top: calc(var(--u) * 4.5);
-    width: 94%;
+    display: grid; grid-template-columns: repeat(4, var(--card, calc(var(--u) * 20)));
+    justify-content: center; align-content: start;
+    gap: calc(var(--u) * 2.2); margin-top: calc(var(--u) * 3.2);
+    width: 92%; max-height: calc(var(--u) * 28);
+    overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; flex: 0 1 auto; min-height: 0;
   }
+  .cards::-webkit-scrollbar { display: none; }
+  .cards-more {
+    display: none; margin-top: calc(var(--u) * .8);
+    font-size: calc(var(--u) * 1.9); font-weight: 900; color: #a9835f;
+  }
+  .cards-more.show { display: block; }
   .vcard {
-    flex: 1 1 0; max-width: calc(var(--u) * 25); aspect-ratio: 1 / 1;
+    width: 100%; aspect-ratio: 1 / 1;
     border-radius: calc(var(--u) * 2.4); cursor: pointer;
     border: calc(var(--u)*.35) solid rgba(255,255,255,.95);
     box-shadow: 0 calc(var(--u)*.6) calc(var(--u)*1.4) rgba(190,150,110,.22), inset 0 0 0 calc(var(--u)*.3) rgba(255,255,255,.55);
@@ -101,7 +112,7 @@
   .vcard:hover { transform: translateY(calc(var(--u)*-.6)) scale(1.03); box-shadow: 0 calc(var(--u)*1.2) calc(var(--u)*2) rgba(190,150,110,.3), inset 0 0 0 calc(var(--u)*.3) rgba(255,255,255,.55); }
   .vcard:active { transform: scale(.97); }
   .vcard svg { width: 82%; height: auto; }
-  .vcard .name { font-size: calc(var(--u) * 2.3); font-weight: 900; margin-top: calc(var(--u)*.4); }
+  .vcard .name { font-size: min(calc(var(--u) * 2.3), calc(var(--card, calc(var(--u) * 20)) * .2)); font-weight: 900; margin-top: calc(var(--u)*.4); white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
   .vcard .badge {
     position: absolute; top: calc(var(--u)*1.2); right: calc(var(--u)*1.2);
     width: calc(var(--u)*2.6); height: calc(var(--u)*2.6); border-radius: 50%;
@@ -297,6 +308,7 @@
     <h1 class="title-cute" id="homeTitle">交通工具拼拼乐</h1>
     <p class="subtitle" id="homeSubtitle">选一个交通工具开始拼装吧</p>
     <div class="cards" id="cards"></div>
+    <div class="cards-more" id="cardsMore"></div>
     <div class="home-actions">
       <button class="btn yellow" id="btnCollection"></button>
       <button class="btn blue" id="btnSettings"></button>
@@ -1118,8 +1130,31 @@ function resetIdle() {
 /* ---------------------------------------------------------------------
  * 页面：首页 / 奖励 / 收藏 / 设置
  * --------------------------------------------------------------------- */
+/* 首页卡片自适应：列数与卡片尺寸按关卡数自动计算（约束在舞台可用宽高内），
+   行数过多时卡片区内部可滑动。以后新增关卡只改 VEHICLES 数组，无需再调布局。 */
+const CARD_GAP = 2.2, CARD_MAX = 25, CARD_MIN = 7.5, CARD_BOX_H = 28, CARD_BOX_W = 92;
+function updateCardsMore() {
+  const box = $('#cards'), el = $('#cardsMore');
+  if (!box || !el) return;
+  const more = box.scrollHeight > box.clientHeight + 2 &&
+               box.scrollTop + box.clientHeight < box.scrollHeight - 2;
+  el.classList.toggle('show', more);
+  el.textContent = S.lang === 'en' ? 'Swipe to see more ↓' : '还有更多，滑一滑 ↓';
+}
 function renderHome() {
   const box = $('#cards');
+  const n = VEHICLES.length;
+  const cols = n <= 4 ? Math.max(1, n) : n <= 6 ? 3 : n <= 12 ? 4 : 5;
+  const rows = Math.ceil(n / cols);
+  const byW = (CARD_BOX_W - (cols - 1) * CARD_GAP) / cols;   // 宽度约束：不超过卡片区 92%
+  const byH = (CARD_BOX_H - (rows - 1) * CARD_GAP) / rows;   // 高度约束：不超过可用高度
+  const card = Math.max(CARD_MIN, Math.min(CARD_MAX, byW, byH));
+  box.style.setProperty('--card', 'calc(var(--u) * ' + card.toFixed(2) + ')');
+  box.style.gridTemplateColumns = `repeat(${cols}, var(--card))`;
+  // 可视高度取「完整行」的整数倍，避免出现被切成半行的卡片；超出的行靠滑动查看
+  const visibleRows = Math.max(1, Math.floor((CARD_BOX_H + CARD_GAP) / (card + CARD_GAP) + .001));
+  const maxH = Math.min(CARD_BOX_H, visibleRows * card + (visibleRows - 1) * CARD_GAP);
+  box.style.maxHeight = 'calc(var(--u) * ' + maxH.toFixed(2) + ')';
   box.innerHTML = '';
   VEHICLES.forEach(v => {
     const c = document.createElement('div');
@@ -1137,6 +1172,7 @@ function renderHome() {
     s.style.animationDelay = (i * 0.7) + 's';
     pages.home.appendChild(s);
   });
+  updateCardsMore();
 }
 
 function enterBuild(v) {
@@ -1285,6 +1321,7 @@ document.querySelectorAll('#settingsModal input[data-set]').forEach(inp => inp.a
 })));
 
 $('#audioWarn').addEventListener('click', () => AudioSys.dismissWarn());
+$('#cards').addEventListener('scroll', updateCardsMore, { passive: true });
 
 $('#btnHome').addEventListener('click', click(() => { renderHome(); show('home'); }));
 $('#btnHint').addEventListener('click', click(() => showHint(false)));

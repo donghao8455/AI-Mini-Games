@@ -24,7 +24,7 @@ GUI-AI-Mini-Games/
 │   ├── link.js                     # 连通/因果（M7 管道电路 + M8 机械传动）
 │   └── sense.js                    # 感官问答（M11 声音 + M12 触感）
 ├── levels/                         # 关卡数据：纯 JSON 兼容，按玩法分文件
-│   ├── groups.js  snap.js  place.js  free.js  link.js  sense.js
+│   ├── groups.js  snap.js  place.js  pattern.js  count.js  free.js  link.js  sense.js
 ├── games/
 │   ├── puzzle-hall/                # 本游戏（唯一产品入口）
 │   │   ├── index.html
@@ -44,18 +44,48 @@ GUI-AI-Mini-Games/
 
 调试直达（URL hash）：
 
-- `index.html#snap-whale` / `#place-sort` / `#free-scene` / `#link-water` / `#sense-shadow` → 直接进入对应关卡
-- `index.html#animal` / `#logic` / `#observe` / `#cause` / `#create` → 直接进入对应分组列表
+- `index.html#snap-whale` / `#place-sort` / `#pattern-abab` / `#pattern-aabb` / `#count-apple` / `#count-fish` / `#free-scene` / `#link-water` / `#sense-shadow` → 直接进入对应关卡
+- `index.html#animal` / `#logic` / `#pattern` / `#count` / `#observe` / `#cause` / `#create` → 直接进入对应分组列表
 
 ## 五个机制包
 
 | pack | 交互形态 | 覆盖机制 | 主训思维 |
 | --- | --- | --- | --- |
-| `snap` | 拖到虚线轮廓自动吸附 | 现有玩法 + M1 有序 + M5 对称 + M10 数量 | 形状匹配、手眼协调 |
-| `place` | 拖到某个「落点区」 | M2 规律补全 + M3 分类投放 + M6 影子 + M9 路径 | 分类归类、规律归纳 |
+| `snap` | 拖到虚线轮廓自动吸附 | 现有玩法 + M1 有序 + M5 对称 | 形状匹配、手眼协调 |
+| `place` | 拖到某个「落点区」 | M2 规律补全 + M3 分类投放 + M6 影子 + M9 路径 + **M10 数量配对** | 分类归类、**规律归纳**、**数感** |
 | `free` | 画布上任意摆放，无唯一解 | M4 多解自由拼 | 创造力、发散思维 |
 | `link` | 放进网格格子里接通通路 | M7 因果管道 + M8 机械传动 | 因果推理、试错规划 |
 | `sense` | 看/听/摸 → 点选 | M11 声音配对 + M12 触感盲猜 | 视觉推理、听觉辨别 |
+
+### place 包的三种落点区类型
+
+由关卡数据的 `zones[].type` 决定：
+
+| type | 含义 | 关卡数据要点 | 通关条件 |
+| --- | --- | --- | --- |
+| `bin` | 分类投放 | `accept: [类别...]`，区里放哪几样都行 | 每区的 accept 都放满 |
+| `seq` | 规律补全 | `slots: [{x,y,item,accept}]`，有 `item` 的是已给出图案，无 `item` 的是空槽（显示 ?） | 所有空槽被填上 |
+| `count` | 数量配对 | `need: 数字`、`countArt: 图标id` | 每个区放满 need 个 |
+
+```js
+// 规律补全：ABAB
+{ "id": "row1", "type": "seq", "x": 540, "y": 300,
+  "slots": [
+    { "slotId": "s1", "x": 250, "y": 300, "item": "apple", "accept": ["apple"] },
+    { "slotId": "s2", "x": 395, "y": 300, "item": "lemon", "accept": ["lemon"] },
+    { "slotId": "s5", "x": 830, "y": 300, "accept": ["apple"] }   // 无 item = 要填的空槽
+  ] }
+
+// 数量配对
+{ "id": "basket", "type": "count", "x": 540, "y": 300, "w": 250, "h": 230,
+  "need": 3, "countArt": "apple", "accept": ["apple"] }
+```
+
+物品用 `kind` 声明逻辑类别、`art` 声明外观（两者可以不同，用于「同一类的不同造型」）：
+
+```js
+{ "id": "cand-apple", "kind": "apple", "art": "apple" }
+```
 
 每个包的统一签名：
 

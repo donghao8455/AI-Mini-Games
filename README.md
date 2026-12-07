@@ -7,29 +7,32 @@
 ```
 GUI-AI-Mini-Games/
 ├── README.md                  # 本文件：项目总说明
-├── .gitignore
+├── .gitignore / .gitattributes / .nojekyll
 ├── index.html                 # 门户大厅：聚合所有游戏入口
 ├── shared/                    # 共享内核（puzzle-hall 使用，唯一实现）
 │   ├── base.css  core.js  audio.js  drag.js  parts.js  art.js
 │   └── audio/                 # 公共音频（全部玩法共用）
 ├── packs/                     # 机制包：每种交互模板一份
-│                              # snap/place/free/link/machine/sense
+│                              # snap / place / free / link / machine / sense
 ├── levels/                    # 关卡数据：纯 JSON 兼容，按玩法分文件
+├── games/                     # 产品入口，一个游戏一个目录
+│   ├── puzzle-hall/           # 拼拼乐大厅（多玩法版）index.html + audio/ + README
+│   └── vehicle-puzzle/        # 交通工具拼拼乐（单文件经典版，含 design/ 与需求提示词）
 ├── tools/
 │   ├── gen_audio.py           # 读 levels/*.js 自动生成语音（中英双语）
-│   └── pack_single.py         # 内联成单文件分发版
-├── docs/                      # 设计与架构文档
-└── games/                     # 所有小游戏，一个游戏一个目录
-    ├── vehicle-puzzle/        # 儿童交通工具拼装游戏（经典单文件版）
-    │   ├── index.html         # 游戏（单文件，可直接打开）
-    │   ├── README.md          # 该游戏的说明文档
-    │   ├── 儿童交通工具拼装游戏-提示词.md   # 开发提示词（需求来源）
-    │   └── design/            # UI 设计稿参考图
-    └── puzzle-hall/           # 拼拼乐大厅（多玩法版，shared+packs+levels 分层）
-        ├── index.html
-        ├── audio/             # 关卡语音
-        └── README.md
+│   └── pack_single.py         # 内联成单文件分发版（自动扫描目录）
+├── tests/
+│   ├── cdp_test.js            # 交互回归：57 项断言（CDP 真实指针拖拽）
+│   └── README.md              # 运行方式 / 覆盖表 / 测试铁律
+└── docs/
+    ├── PROJECT_NOTES.md       # 阶段总结 + AI 开发流程审计（先读这个）
+    ├── 拼装游戏拓展分析与规划.md   # 设计文档（12 机制与认知维度矩阵）
+    ├── 多机制接入的架构方案.md     # 架构方案 + §8 实现差异说明
+    └── screenshots/            # 14 张当前版本的代表性画面
 ```
+
+> 生成物不入库：`games/puzzle-hall/dist/`（单文件分发版，`py -3 tools/pack_single.py` 随时可再生成）、
+> `tests/.shots/`（回归测试的过程截图）。
 
 ## 游戏列表
 
@@ -37,6 +40,16 @@ GUI-AI-Mini-Games/
 | ---- | ---- | ---- | ---- |
 | 交通工具拼拼乐 | `games/vehicle-puzzle/` | ✅ 已完成 | 拖拽零件拼装小汽车/出租车/轮船/飞机/消防车/警车/货车，含提示、奖励、收藏册、中英文切换 |
 | 拼拼乐大厅 | `games/puzzle-hall/` | ✅ 已完成 | 6 种玩法（吸附拼装/区域投放/自由创作/连通/机械传动/感官问答）、8 个分组、19 个关卡，分层架构，可无限扩展玩法与关卡 |
+
+## 文档导读
+
+| 想了解 | 读 |
+| --- | --- |
+| 项目演进史与 AI 开发方法论 | `docs/PROJECT_NOTES.md` |
+| 当前架构与各机制包怎么写 | `games/puzzle-hall/README.md` |
+| 为什么这么设计（含实现差异） | `docs/多机制接入的架构方案.md` |
+| 12 种机制的原始规划 | `docs/拼装游戏拓展分析与规划.md` |
+| 怎么跑回归测试 | `tests/README.md` |
 
 ## 如何运行
 
@@ -81,5 +94,6 @@ GUI-AI-Mini-Games/
   --screenshot=out.png "file:///E:/Admin/A-donghao/GUI-AI-Mini-Games/games/vehicle-puzzle/index.html"
 ```
 
+- 交互回归测试：起本地服务后 `node tests/cdp_test.js http://127.0.0.1:8767`（57 项断言，详见 `tests/README.md`）。
 - 语音批量生成：`py -3 tools/gen_audio.py`（`--list` 只列计划，`--force` 强制重生成）。
 - 临时调试文件、截图等放在目录下的 `.shots/`（已被 .gitignore 忽略），用完可删。

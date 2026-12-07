@@ -17,6 +17,20 @@ PH.Groups.registerAll([
     "title": { "zh": "分类小站", "en": "Sorting Stop" }
   },
   {
+    "id": "pattern",
+    "pack": "place",
+    "theme": "purple",
+    "title": { "zh": "找规律", "en": "Find the Pattern" },
+    "preview": "pattern-abab"
+  },
+  {
+    "id": "count",
+    "pack": "place",
+    "theme": "blue",
+    "title": { "zh": "数一数", "en": "Count Them" },
+    "preview": "count-apple"
+  },
+  {
     "id": "observe",
     "pack": "sense",
     "theme": "yellow",

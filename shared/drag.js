@@ -291,6 +291,26 @@
       var hint = PH.Scene.layers.Hint;
       if (hint) hint.innerHTML = '';
       PH.showHintText(null, false);
+    },
+
+    /* 在画布任意位置画一个呼吸光圈（机制包自行组合提示用） */
+    showHintAt: function (x, y, r, dur) {
+      var hint = PH.Scene.layers.Hint;
+      if (!hint) return;
+      var old = hint.querySelector('#hintRing');
+      if (old) old.remove();
+      var NS = 'http://www.w3.org/2000/svg';
+      var c = document.createElementNS(NS, 'circle');
+      c.setAttribute('id', 'hintRing');
+      c.setAttribute('cx', x); c.setAttribute('cy', y);
+      c.setAttribute('r', r || 70);
+      c.setAttribute('class', 'hint-ring');
+      hint.appendChild(c);
+      clearTimeout(this._hintT);
+      var self = this;
+      this._hintT = setTimeout(function () {
+        if (c.parentNode) c.remove();
+      }, dur || 2600);
     }
   };
 })();

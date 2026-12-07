@@ -18,6 +18,8 @@
       orange: { fill: '#FFCB8E', fill2: '#FFEBD2', line: '#D98A3C', accent: '#8FCBEE' },
       purple: { fill: '#C4B0EE', fill2: '#EDE6FB', line: '#7C63C4', accent: '#FFD34D' },
       yellow: { fill: '#FFD978', fill2: '#FFF1CE', line: '#E0A92F', accent: '#8FCBEE' },
+      red:    { fill: '#FF9E9E', fill2: '#FFDCDC', line: '#D96A6A', accent: '#FFE08A' },
+      cyan:   { fill: '#8FE3E0', fill2: '#D6F6F4', line: '#3FA8A4', accent: '#FFD978' },
       gray:   { fill: '#D7D2C8', fill2: '#F0EDE6', line: '#9C9486', accent: '#FFD34D' }
     },
     /* 通用描边宽度 */

@@ -144,6 +144,42 @@
       P.path('M 0,16 Q -6,22 0,22 Q 6,22 0,16', null, T.line, 3);
   }
 
+  /* ================= 规律补全用的物品与几何形 ================= */
+  function ball(T) {
+    return P.circle(0, 0, 52, T.fill, T.line) +
+      P.path('M -52,0 A 52 52 0 0 1 52,0', null, '#FF8A8A', 15) +
+      P.path('M 0,-52 A 52 52 0 0 1 0,52', null, '#FFE08A', 15) +
+      P.circle(-20, -20, 11, '#fff', null, 0);
+  }
+  function berry(T) {
+    var out = P.path('M 0,54 C -46,20 -44,-34 0,-34 C 44,-34 46,20 0,54 Z', T.fill, T.line), i;
+    for (i = 0; i < 6; i++) {
+      out += P.circle(-22 + (i % 3) * 22, -14 + Math.floor(i / 3) * 20, 4, '#FFF0A8', null, 0);
+    }
+    return out + P.path('M 0,-34 L -20,-54 L 0,-45 L 20,-54 Z', '#5EA24B', T.line, 3.5);
+  }
+  function lemon(T) {
+    return P.ellipse(0, 0, 54, 40, T.fill, T.line) +
+      P.path('M -54,0 L -72,-16 M 54,0 L 72,16', null, T.line, 5) +
+      P.circle(-18, -12, 9, '#fff7c9', null, 0);
+  }
+  function bone(T) {
+    return P.rect(-32, -11, 64, 22, 11, '#FFF6E8', T.line, 4) +
+      P.circle(-36, -15, 15, '#FFF6E8', T.line, 4) +
+      P.circle(-36, 15, 15, '#FFF6E8', T.line, 4) +
+      P.circle(36, -15, 15, '#FFF6E8', T.line, 4) +
+      P.circle(36, 15, 15, '#FFF6E8', T.line, 4);
+  }
+  function dotShape(T) {
+    return P.circle(0, 0, 42, T.fill, T.line);
+  }
+  function squareShape(T) {
+    return P.rect(-40, -40, 80, 80, 14, T.fill, T.line);
+  }
+  function heartShape(T) {
+    return P.heart(0, 0, 46, T.fill, T.line);
+  }
+
   /* ================= 注册 ================= */
   PH.Art.whale = whale;
   PH.Art.apple = apple;
@@ -161,6 +197,13 @@
   PH.Art.flowerArt = flowerArt;
   PH.Art.rainbowArt = rainbowArt;
   PH.Art.dogArt = dogArt;
+  PH.Art.ball = ball;
+  PH.Art.berry = berry;
+  PH.Art.lemon = lemon;
+  PH.Art.bone = bone;
+  PH.Art.dotShape = dotShape;
+  PH.Art.squareShape = squareShape;
+  PH.Art.heartShape = heartShape;
 
   /* 关卡 id → 图形定义 */
   PH.Art.register('snap-whale', function () { return whale(PH.Parts.theme.blue); });
@@ -171,7 +214,10 @@
     fish: [fishArt, 'blue'], miniCar: [miniCar, 'pink'], bus: [busArt, 'purple'],
     duck: [duckArt, 'yellow'], sun: [sunArt, 'yellow'], cloud: [cloudArt, 'blue'],
     tree: [treeArt, 'green'], house: [houseArt, 'pink'], flower: [flowerArt, 'pink'],
-    rainbow: [rainbowArt, 'purple'], dog: [dogArt, 'orange'], star: [toyStar, 'yellow']
+    rainbow: [rainbowArt, 'purple'], dog: [dogArt, 'orange'], star: [toyStar, 'yellow'],
+    ball: [ball, 'blue'], berry: [berry, 'pink'], lemon: [lemon, 'yellow'],
+    bone: [bone, 'orange'], dot: [dotShape, 'blue'], square: [squareShape, 'pink'],
+    heart: [heartShape, 'red']
   };
   PH.Art.item = function (id) {
     var it = PH.Art.items[id];

@@ -289,6 +289,30 @@
     PH.show('list');
   };
 
+  /* ---------------- 空闲自动提示（受设置里的 autoHint 开关控制） ----------------
+   * 移植自 vehicle-puzzle 的 resetIdle：孩子 15 秒没有有效操作就自动给一次提示。
+   * 重置时机：进入关卡 / 拖放成功 / 手动点提示；通关后清除。 */
+  PH.Idle = {
+    timer: null, DELAY: 15000,
+    reset: function () {
+      this.clear();
+      if (!PH.S.autoHint || PH.won) return;
+      var self = this;
+      this.timer = setTimeout(function () { PH.Idle.fire(); }, this.DELAY);
+    },
+    clear: function () {
+      clearTimeout(this.timer);
+      this.timer = null;
+    },
+    fire: function () {
+      if (PH.Drag.drag) { this.reset(); return; }    // 正在拖拽就稍后再试
+      if (!PH.won && PH.currentPack && PH.currentPack.hint) {
+        PH.currentPack.hint();
+        this.reset();
+      }
+    }
+  };
+
   /* ---------------- 关卡播放 ---------------- */
   PH.currentLevel = null;
   PH.currentPack = null;
@@ -311,6 +335,7 @@
     if (title) title.textContent = lv.title[PH.S.lang === 'en' ? 'en' : 'zh'];
     pack.create(PH.context(lv));
     PH.show('build');
+    PH.Idle.reset();          // 进入关卡后开始计空闲
     PH.AudioSys.init();
     /* 预载本关语音，避免首次播放时 readyState=0 造成的延迟 */
     if (lv.voice && lv.voice.intro) PH.AudioSys.load(PH.voiceBase(PH.langFile('intro_' + PH.voiceId(lv.id))));
@@ -345,6 +370,7 @@
   PH.onWin = function () {
     if (PH.won) return;
     PH.won = true;
+    PH.Idle.clear();          // 通关后不再自动提示
     var lv = PH.currentLevel;
     PH.markCleared(lv.id);
     PH.AudioSys.win();
@@ -485,6 +511,7 @@
     PH.$$('#settingsModal input[data-set]').forEach(function (inp) {
       inp.addEventListener('change', function () {
         PH.S[inp.dataset.set] = inp.checked; PH.saveS(); PH.AudioSys.init(); PH.AudioSys.click();
+        if (inp.dataset.set === 'autoHint') PH.Idle.reset();
       });
     });
     var bc = PH.$('#btnCollection');
@@ -510,6 +537,7 @@
     var bhint = PH.$('#btnHint');
     if (bhint) bhint.addEventListener('click', click(function () {
       if (PH.currentPack && PH.currentPack.hint) PH.currentPack.hint();
+      PH.Idle.reset();        // 手动提示后重新计空闲
     }));
     var br = PH.$('#btnReset');
     if (br) br.addEventListener('click', click(function () { if (PH.currentLevel) PH.playLevel(PH.currentLevel); }));

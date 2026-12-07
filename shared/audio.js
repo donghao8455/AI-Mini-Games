@@ -200,8 +200,10 @@
       this.lastKey = i;
       this.say(ENCOURAGE[i] + '.mp3', false, 1);
     },
-    /* 入场科普：intro_<levelId>，缺失时静默 */
+    /* 入场科普：intro_<levelId>，缺失时静默；
+       受设置里的「科普小知识」开关（PH.S.facts）控制 */
     sayIntro: function (lv) {
+      if (!PH.S.facts) return;
       if (!lv || !lv.voice || !lv.voice.intro) return;
       this.say('intro_' + PH.voiceId(lv.id), false, 2);
     },

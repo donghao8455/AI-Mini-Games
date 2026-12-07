@@ -221,6 +221,8 @@
            place/free/link 的 art 以原点为中心，transform 是它落在画布上的唯一依据。 */
       }, 340);
       if (this.onAccepted) this.onAccepted(part);
+      /* 有效操作后重置「空闲自动提示」计时 */
+      if (PH.Idle) PH.Idle.reset();
     },
 
     /* 放错：安静回到零件盘，不给任何负面反馈 */

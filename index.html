@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>儿童小游戏合集</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  .portal .cards { max-height: calc(var(--u) * 34); }
+  .portal .gcard {
+    width: 100%; aspect-ratio: 4 / 3;
+    border-radius: calc(var(--u) * 2.6); cursor: pointer;
+    border: calc(var(--u)*.35) solid rgba(255,255,255,.95);
+    box-shadow: 0 calc(var(--u)*.6) calc(var(--u)*1.4) rgba(190,150,110,.22), inset 0 0 0 calc(var(--u)*.3) rgba(255,255,255,.55);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    transition: transform .2s ease, box-shadow .2s ease; position: relative;
+  }
+  .portal .gcard:hover { transform: translateY(calc(var(--u)*-.6)) scale(1.03); }
+  .portal .gcard:active { transform: scale(.97); }
+  .portal .gcard svg { width: 52%; height: auto; }
+  .portal .gcard .name { font-size: calc(var(--u) * 2.4); font-weight: 900; margin-top: calc(var(--u)*.8); }
+  .portal .gcard .desc { font-size: calc(var(--u) * 1.7); color: #8a7a66; font-weight: 700; margin-top: calc(var(--u)*.3); }
+  .portal .gcard.g1 { background: linear-gradient(#fff9e6, #fff1cc); }
+  .portal .gcard.g2 { background: linear-gradient(#eef8ff, #d8eefa); }
+  .portal .note {
+    margin-top: calc(var(--u) * 3); font-size: calc(var(--u) * 1.8); color: #a9835f;
+    text-align: center; line-height: 1.7; max-width: 78%;
+  }
+  .portal .tag {
+    position: absolute; top: calc(var(--u)*1.2); right: calc(var(--u)*1.2);
+    font-size: calc(var(--u)*1.4); padding: .2em .8em; border-radius: 999px;
+    background: rgba(255,255,255,.85); color: #a9835f;
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <section class="page portal hall active">
+    <div class="blob"></div>
+    <h1 class="title-cute">儿童小游戏合集</h1>
+    <p class="subtitle">3～6 岁的思维启蒙小游戏</p>
+
+    <div class="cards" id="cards" style="grid-template-columns: repeat(2, calc(var(--u) * 34)); max-height: calc(var(--u) * 30);"></div>
+
+    <p class="note">
+      全部游戏无广告、无扣分、无倒计时，全程正向鼓励。<br>
+      单个游戏也可以直接双击它自己的 index.html 打开。
+    </p>
+  </section>
+</div>
+
+<script>
+(function () {
+  var GAMES = [
+    {
+      href: 'games/vehicle-puzzle/index.html',
+      name: '交通工具拼拼乐',
+      desc: '拼汽车 · 轮船 · 飞机',
+      tag: '经典',
+      bg: 'g1',
+      art: '<svg viewBox="0 0 120 70"><path d="M12 44 C10 34 18 26 32 24 L46 12 Q50 8 58 8 L78 8 Q88 8 92 18 L104 30 Q112 33 112 42 L112 50 Q112 56 104 56 L98 56 A12 12 0 0 0 74 56 L46 56 A12 12 0 0 0 22 56 L16 56 Q12 56 12 50 Z" fill="#FFD34D" stroke="#E3A72F" stroke-width="3" stroke-linejoin="round"/><circle cx="34" cy="56" r="11" fill="#3a3f47" stroke="#22262b" stroke-width="3"/><circle cx="86" cy="56" r="11" fill="#3a3f47" stroke="#22262b" stroke-width="3"/><path d="M52 24 L60 12 L80 12 L88 24 Z" fill="#dff3fb" stroke="#E3A72F" stroke-width="3" stroke-linejoin="round"/></svg>'
+    },
+    {
+      href: 'games/puzzle-hall/index.html',
+      name: '拼拼乐大厅',
+      desc: '动物 · 分类 · 影子 · 因果 · 创作',
+      tag: '新',
+      bg: 'g2',
+      art: '<svg viewBox="0 0 120 70"><circle cx="30" cy="34" r="18" fill="#8FCBEE" stroke="#2F7FBF" stroke-width="3"/><path d="M8 34 Q30 20 52 34 Q30 48 8 34 Z" fill="#D9F0FC" stroke="#2F7FBF" stroke-width="3" stroke-linejoin="round"/><rect x="64" y="18" width="46" height="34" rx="9" fill="#A8D98A" stroke="#5EA24B" stroke-width="3"/><circle cx="78" cy="35" r="6" fill="#fff" stroke="#5EA24B" stroke-width="2.5"/><circle cx="96" cy="35" r="6" fill="#fff" stroke="#5EA24B" stroke-width="2.5"/></svg>'
+    }
+  ];
+  var box = document.getElementById('cards');
+  GAMES.forEach(function (g) {
+    var c = document.createElement('div');
+    c.className = 'gcard ' + g.bg;
+    c.innerHTML = '<span class="tag">' + g.tag + '</span>' + g.art +
+      '<div class="name">' + g.name + '</div><div class="desc">' + g.desc + '</div>';
+    c.addEventListener('click', function () { location.href = g.href; });
+    box.appendChild(c);
+  });
+})();
+</script>
+</body>
+</html>

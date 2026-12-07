@@ -24,3 +24,6 @@ node_modules/
 npm-debug.log*
 yarn-error.log*
 package-lock.json
+
+# ---- 打包产物（由 tools/pack_single.py 生成）----
+games/puzzle-hall/dist/

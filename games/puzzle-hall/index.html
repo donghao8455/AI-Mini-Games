@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>拼拼乐大厅</title>
+<link rel="stylesheet" href="../../shared/base.css">
+</head>
+<body data-audio-base="../../shared/audio/" data-voice-base="audio/">
+<div class="audioWarn" id="audioWarn"></div>
+<div class="stage" id="stage">
+
+  <!-- ========== 大厅 ========== -->
+  <section class="page hall active" id="page-hall">
+    <div class="blob"></div>
+    <h1 class="title-cute" id="hallTitle">拼拼乐大厅</h1>
+    <p class="subtitle" id="hallSub">挑一个玩法开始吧</p>
+    <div class="cards" id="cards"></div>
+    <div class="cards-more" id="cardsMore"></div>
+    <div class="home-actions">
+      <button class="btn yellow" id="btnCollection"></button>
+      <button class="btn blue" id="btnSettings"></button>
+    </div>
+    <button class="btn mint btn-round txt corner-tr2" data-lang-btn aria-label="Switch language"></button>
+    <button class="btn blue btn-round txt corner-tr" id="muteHall" aria-label="静音"></button>
+  </section>
+
+  <!-- ========== 关卡列表 ========== -->
+  <section class="page hall" id="page-list">
+    <div class="blob"></div>
+    <h1 class="title-cute" id="listTitle"></h1>
+    <p class="subtitle" id="listSub"></p>
+    <div class="cards" id="listCards"></div>
+    <div class="cards-more" id="cardsMore2"></div>
+    <div class="home-actions">
+      <button class="btn peach" id="btnBackList"></button>
+    </div>
+    <button class="btn mint btn-round txt corner-tr2" data-lang-btn aria-label="Switch language"></button>
+    <button class="btn blue btn-round txt corner-tr" id="muteList" aria-label="静音"></button>
+  </section>
+
+  <!-- ========== 拼装页 ========== -->
+  <section class="page build" id="page-build">
+    <svg id="scene" viewBox="0 0 1080 608" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="hud">
+      <button class="btn peach btn-round corner-tl" id="btnHomeHall" aria-label="回到大厅"></button>
+      <h1 class="title-cute dark" id="buildTitle"></h1>
+      <div class="hint-text" id="hintText">放这里试试</div>
+      <button class="btn blue btn-round txt corner-tr" id="muteBuild" aria-label="静音"></button>
+      <button class="btn mint btn-round txt corner-tr2" data-lang-btn aria-label="Switch language"></button>
+      <button class="btn peach btn-hint" id="btnHint"></button>
+      <div class="progress"><div class="fill" id="progressFill"></div><span id="progressText">完成 0/0</span></div>
+      <button class="btn blue btn-reset" id="btnReset"></button>
+      <button class="btn yellow" id="btnFreeDone"></button>
+    </div>
+    <div id="packOpts"></div>
+    <div class="fx" id="fx"></div>
+  </section>
+
+  <!-- ========== 完成奖励页 ========== -->
+  <section class="page reward" id="page-reward">
+    <div class="blocks"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="fx" id="rewardFx"></div>
+    <h1 class="title-cute" id="rewardTitle">太棒啦！</h1>
+    <div class="sticker" id="rewardText"></div>
+    <div class="vehicle" id="rewardArt"></div>
+    <div class="reward-actions">
+      <button class="btn mint btn-round txt corner-tl" data-lang-btn aria-label="Switch language"></button>
+      <button class="btn pink" id="btnAgain"></button>
+      <button class="btn yellow" id="btnNext"></button>
+      <button class="btn pink" id="btnHome2"></button>
+    </div>
+  </section>
+
+  <!-- ========== 收藏页 ========== -->
+  <section class="page collection" id="page-collection">
+    <h1 class="title-cute dark" id="colTitle">我的拼贴册</h1>
+    <div class="grid" id="grid"></div>
+    <button class="btn yellow" id="btnBack"></button>
+    <button class="btn blue btn-round txt corner-tr" id="muteCollection" aria-label="静音"></button>
+    <button class="btn mint btn-round txt corner-tr2" data-lang-btn aria-label="Switch language"></button>
+  </section>
+
+  <!-- ========== 设置 ========== -->
+  <div class="modal" id="settingsModal">
+    <div class="modal-card">
+      <h2 id="setTitle">设置</h2>
+      <label class="row"><span id="setVoice">语音鼓励</span><input type="checkbox" data-set="voice"><i class="switch"></i></label>
+      <label class="row"><span id="setSfx">音效</span><input type="checkbox" data-set="sfx"><i class="switch"></i></label>
+      <label class="row"><span id="setAuto">自动提示</span><input type="checkbox" data-set="autoHint"><i class="switch"></i></label>
+      <label class="row"><span id="setFacts">科普小知识</span><input type="checkbox" data-set="facts"><i class="switch"></i></label>
+      <button class="btn yellow" id="btnCloseSettings">好的</button>
+    </div>
+  </div>
+</div>
+
+<script src="../../shared/core.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="../../shared/parts.js"></script>
+<script src="../../shared/art.js"></script>
+<script src="../../shared/drag.js"></script>
+<script src="../../packs/snap.js"></script>
+<script src="../../packs/place.js"></script>
+<script src="../../packs/free.js"></script>
+<script src="../../packs/link.js"></script>
+<script src="../../packs/sense.js"></script>
+<script src="../../levels/groups.js"></script>
+<script src="../../levels/snap.js"></script>
+<script src="../../levels/place.js"></script>
+<script src="../../levels/free.js"></script>
+<script src="../../levels/link.js"></script>
+<script src="../../levels/sense.js"></script>
+<script>
+  PH.init();
+</script>
+</body>
+</html>

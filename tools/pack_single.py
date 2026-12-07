@@ -21,24 +21,32 @@ SRC = os.path.join(ROOT, 'games', 'puzzle-hall', 'index.html')
 DEFAULT_OUT = os.path.join(ROOT, 'games', 'puzzle-hall', 'dist', 'puzzle-hall.html')
 
 # 需要内联的脚本（顺序即加载顺序）
-SCRIPTS = [
+CORE = [
     '../../shared/core.js',
     '../../shared/audio.js',
     '../../shared/parts.js',
     '../../shared/art.js',
     '../../shared/drag.js',
-    '../../packs/snap.js',
-    '../../packs/place.js',
-    '../../packs/free.js',
-    '../../packs/link.js',
-    '../../packs/sense.js',
-    '../../levels/groups.js',
-    '../../levels/snap.js',
-    '../../levels/place.js',
-    '../../levels/free.js',
-    '../../levels/link.js',
-    '../../levels/sense.js',
 ]
+
+
+def scan(dir_rel):
+    """扫描目录下的 *.js，返回相对 games/puzzle-hall 的相对路径（排序）
+
+    机制包与关卡数据目录**自动扫描**，新增文件不用改这个脚本。
+    加载顺序不影响结果：所有注册都在最后的 PH.init() 之前完成。"""
+    d = os.path.normpath(os.path.join(os.path.dirname(SRC), dir_rel))
+    if not os.path.isdir(d):
+        return []
+    out = []
+    for fn in sorted(os.listdir(d)):
+        if fn.endswith('.js'):
+            out.append(dir_rel.rstrip('/') + '/' + fn)
+    return out
+
+
+def all_scripts():
+    return CORE + scan('../../packs') + scan('../../levels')
 
 
 def read(rel):
@@ -62,7 +70,7 @@ def main():
     )
 
     # 内联脚本
-    for rel in SCRIPTS:
+    for rel in all_scripts():
         js = read(rel)
         # 脚本里若出现 </script> 会提前闭合标签
         js = js.replace('</script>', '<\\/script>')

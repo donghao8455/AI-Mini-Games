@@ -12,7 +12,8 @@ GUI-AI-Mini-Games/
 ├── shared/                    # 共享内核（puzzle-hall 使用，唯一实现）
 │   ├── base.css  core.js  audio.js  drag.js  parts.js  art.js
 │   └── audio/                 # 公共音频（全部玩法共用）
-├── packs/                     # 机制包：每种交互模板一份（snap/place/free/link/sense）
+├── packs/                     # 机制包：每种交互模板一份
+│                              # snap/place/free/link/machine/sense
 ├── levels/                    # 关卡数据：纯 JSON 兼容，按玩法分文件
 ├── tools/
 │   ├── gen_audio.py           # 读 levels/*.js 自动生成语音（中英双语）
@@ -35,7 +36,7 @@ GUI-AI-Mini-Games/
 | 游戏 | 目录 | 状态 | 简介 |
 | ---- | ---- | ---- | ---- |
 | 交通工具拼拼乐 | `games/vehicle-puzzle/` | ✅ 已完成 | 拖拽零件拼装小汽车/出租车/轮船/飞机/消防车/警车/货车，含提示、奖励、收藏册、中英文切换 |
-| 拼拼乐大厅 | `games/puzzle-hall/` | ✅ 已完成 | 5 种玩法（吸附拼装/区域投放/自由创作/连通因果/感官问答）、7 个分组、9 个关卡，分层架构，可无限扩展玩法与关卡 |
+| 拼拼乐大厅 | `games/puzzle-hall/` | ✅ 已完成 | 6 种玩法（吸附拼装/区域投放/自由创作/连通/机械传动/感官问答）、8 个分组、19 个关卡，分层架构，可无限扩展玩法与关卡 |
 
 ## 如何运行
 

@@ -281,7 +281,12 @@
     },
 
     groupPreview: function (g) {
-      var lv = PH.Levels.byGroup(g.id)[0];
+      if (g.preview) {
+        var lvp = PH.Levels.get(g.preview);
+        if (lvp) return this.levelPreview(lvp);
+      }
+      var same = PH.Levels.byGroup(g.id).filter(function (l) { return l.pack === g.pack; });
+      var lv = same[0] || PH.Levels.byGroup(g.id)[0];
       return lv ? this.levelPreview(lv) : '';
     },
     levelPreview: function (lv) {

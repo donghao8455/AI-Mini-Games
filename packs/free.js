@@ -28,10 +28,11 @@
       pieces.forEach(function (p, i) {
         var part = PH.Drag.makePart({
           id: p.id || ('piece' + i), name: p.name || '',
-          art: PH.Art.item(p.id), layer: 'over', z: i, home: slots[i],
+          art: PH.Art.item(p.art || p.id), layer: 'over', z: i, home: slots[i],
           anchor: 'origin', dragScale: 0.95
         });
         part.placeK = 1;
+        part.data.artId = p.art || p.id;
         PH.Drag.addHitBox(part, 130, 130);
         PH.Drag.mount(part, i);
       });
@@ -58,6 +59,26 @@
       ctx.setProgress(0, pieces.length);
       var btn0 = PH.$('#btnFreeDone');
       if (btn0) { btn0.style.display = 'none'; btn0.classList.remove('pulse'); }
+
+      /* ---- 作品存档：把每个零件的落点记下来，收藏页能回看 ---- */
+      this.saveWork = function () {
+        var b2 = lv.board || { x: 230, y: 130, w: 620, h: 350 };
+        var list = PH.Drag.parts.filter(function (p) { return p.snapped; }).map(function (p) {
+          return { art: p.data.artId || p.id, x: Math.round(p.center.x - b2.x), y: Math.round(p.center.y - b2.y) };
+        });
+        if (!PH.progress.works) PH.progress.works = {};
+        PH.progress.works[lv.id] = { board: { w: b2.w, h: b2.h }, items: list };
+        PH.saveP();
+      };
+      /* 通关后展示玩家自己的作品（而不是固定示意图） */
+      this.onFinish = function () {
+        var holder = PH.$('#rewardArt');
+        if (!holder) return;
+        var w = PH.progress.works && PH.progress.works[lv.id];
+        if (!w) return;
+        holder.innerHTML = this.slotPreview(lv);
+        holder.className = 'vehicle hop';
+      };
     },
 
     hint: function () {
@@ -66,17 +87,33 @@
     },
 
     groupPreview: function (g) {
-      var lv = PH.Levels.byGroup(g.id)[0];
+      if (g.preview) {
+        var lvp = PH.Levels.get(g.preview);
+        if (lvp) return this.levelPreview(lvp);
+      }
+      var same = PH.Levels.byGroup(g.id).filter(function (l) { return l.pack === g.pack; });
+      var lv = same[0] || PH.Levels.byGroup(g.id)[0];
       return lv ? this.levelPreview(lv) : '';
     },
     levelPreview: function (lv) {
       var pieces = (lv.pieces || []).map(function (p, i) {
-        return '<g transform="translate(' + (250 + i * 120) + ' 300) scale(0.85)">' + PH.Art.item(p.id) + '</g>';
+        return '<g transform="translate(' + (250 + i * 120) + ' 300) scale(0.85)">' + PH.Art.item(p.art || p.id) + '</g>';
       }).join('');
       return '<svg viewBox="180 180 700 250">' + pieces + '</svg>';
     },
     winPreview: function (lv) { return this.levelPreview(lv); },
-    slotPreview: function (lv) { return this.levelPreview(lv); },
+    slotPreview: function (lv) {
+      /* 已通关：优先展示玩家自己做的作品（创造力的正反馈） */
+      var w = PH.progress.works && PH.progress.works[lv.id];
+      if (w && w.items && w.items.length) {
+        var b = w.board || { w: 620, h: 350 };
+        var inner = w.items.map(function (it) {
+          return '<g transform="translate(' + it.x + ' ' + it.y + ') scale(0.8)">' + PH.Art.item(it.art) + '</g>';
+        }).join('');
+        return '<svg viewBox="0 0 ' + b.w + ' ' + b.h + '">' + inner + '</svg>';
+      }
+      return this.levelPreview(lv);
+    },
     slotSilhouette: function (lv) {
       return '<svg viewBox="180 180 700 250" class="sil">' + this.levelPreview(lv) + '</svg>';
     }

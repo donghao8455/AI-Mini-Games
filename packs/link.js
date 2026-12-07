@@ -24,6 +24,19 @@
       var src = lv.source, tgt = lv.target;
       var pipes = lv.pipes || [];
       var self = this;
+      /* 变体：pipe（管道接水，默认） / wire（电线接通，电池→灯泡） */
+      var variant = lv.variant || 'pipe';
+      var srcKind = (src && src.kind) || (variant === 'wire' ? 'battery' : 'source');
+      var tgtKind = (tgt && tgt.kind) || (variant === 'wire' ? 'bulb' : 'target');
+      var pieceArt = function (dirs, size) {
+        return variant === 'wire' ? PH.Parts.wire(T, dirs, size) : PH.Parts.pipe(T, dirs, size);
+      };
+      var sourceArt = function (size) {
+        return srcKind === 'battery' ? PH.Parts.battery(T, size * 0.5) : PH.Parts.pipeSource(T, size);
+      };
+      var targetArt = function (size) {
+        return tgtKind === 'bulb' ? PH.Parts.bulb(T, size * 0.42) : PH.Parts.pipeTarget(T, size);
+      };
 
       function centerOf(r, c) {
         return { x: g.x + c * cell + cell / 2, y: g.y + r * cell + cell / 2 };
@@ -40,8 +53,8 @@
       }
       /* 水源与终点 */
       var sc = centerOf(src.r, src.c), tc = centerOf(tgt.r, tgt.c);
-      bg += '<g class="fixed" data-cell="' + key(src.r, src.c) + '" transform="translate(' + sc.x + ' ' + sc.y + ')">' + PH.Parts.pipeSource(T, cell) + '</g>';
-      bg += '<g class="fixed" data-cell="' + key(tgt.r, tgt.c) + '" transform="translate(' + tc.x + ' ' + tc.y + ')">' + PH.Parts.pipeTarget(T, cell) + '</g>';
+      bg += '<g class="fixed" data-cell="' + key(src.r, src.c) + '" transform="translate(' + sc.x + ' ' + sc.y + ')">' + sourceArt(cell) + '</g>';
+      bg += '<g class="fixed" id="linkTarget" data-cell="' + key(tgt.r, tgt.c) + '" transform="translate(' + tc.x + ' ' + tc.y + ')">' + targetArt(cell) + '</g>';
       PH.Scene.set('Base', bg);
 
       /* ---- 状态 ---- */
@@ -80,6 +93,9 @@
         Object.keys(placed).forEach(function (kk) {
           placed[kk].part.el.classList.toggle('ok', !!connected[kk]);
         });
+        /* 电路变体：接通后灯泡亮起来 */
+        var bulb = PH.$('#linkTarget');
+        if (bulb) bulb.classList.toggle('bulb-lit', !!connected[key(tgt.r, tgt.c)]);
         return !!connected[key(tgt.r, tgt.c)];
       }
 
@@ -88,7 +104,7 @@
       pipes.forEach(function (dirs, i) {
         var part = PH.Drag.makePart({
           id: 'pipe' + i, name: dirs,
-          art: PH.Parts.pipe(T, dirs, cell), layer: 'over', z: i,
+          art: pieceArt(dirs, cell), layer: 'over', z: i,
           home: slots[i], anchor: 'origin', dragScale: 0.85
         });
         part.placeK = 1;
@@ -165,10 +181,16 @@
     },
 
     groupPreview: function (g) {
-      var lv = PH.Levels.byGroup(g.id)[0];
+      if (g.preview) {
+        var lvp = PH.Levels.get(g.preview);
+        if (lvp) return this.levelPreview(lvp);
+      }
+      var same = PH.Levels.byGroup(g.id).filter(function (l) { return l.pack === g.pack; });
+      var lv = same[0] || PH.Levels.byGroup(g.id)[0];
       return lv ? this.levelPreview(lv) : '';
     },
     levelPreview: function (lv) {
+      if (!lv.source || !lv.target) return '';        // 不是本包的关卡
       var g = lv.grid || { cols: 4, rows: 3, cell: 110, x: 320, y: 139 };
       var T = PH.Parts.theme[lv.theme || 'blue'];
       var out = '<svg viewBox="300 120 480 300">';

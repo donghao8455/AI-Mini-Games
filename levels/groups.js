@@ -37,6 +37,13 @@ PH.Groups.registerAll([
     "title": { "zh": "影子配对", "en": "Shadow Match" }
   },
   {
+    "id": "body",
+    "pack": "sense",
+    "theme": "orange",
+    "title": { "zh": "身体情绪", "en": "Body & Feelings" },
+    "preview": "emotion-rain"
+  },
+  {
     "id": "cause",
     "pack": "link",
     "theme": "orange",

@@ -180,6 +180,123 @@
     return P.heart(0, 0, 46, T.fill, T.line);
   }
 
+  /* ================= 我的身体（snap 关卡：认识身体结构） ================= */
+  function bodyPerson(T) {
+    var base =
+      P.rect(450, 240, 180, 170, 36, T.fill, T.line) +
+      P.path('M 462,268 Q 540,304 618,268', null, T.line, 3.5) +
+      P.circle(540, 330, 12, T.fill2, T.line, 3);
+    var parts = [
+      {
+        id: 'head', name: '头',
+        art: P.circle(540, 145, 72, T.fill, T.line) +
+             P.eye(512, 132, 15, T.line) + P.eye(568, 132, 15, T.line) +
+             P.smile(540, 166, 21, T.line, 5) +
+             P.blush(496, 162, 13, '#FFB3C7') + P.blush(584, 162, 13, '#FFB3C7')
+      },
+      { id: 'handL', name: '左手', art: P.circle(392, 300, 42, T.fill2, T.line) },
+      { id: 'handR', name: '右手', art: P.circle(688, 300, 42, T.fill2, T.line) },
+      { id: 'footL', name: '左脚', art: P.ellipse(484, 452, 36, 44, T.fill2, T.line) },
+      { id: 'footR', name: '右脚', art: P.ellipse(596, 452, 36, 44, T.fill2, T.line) }
+    ];
+    return { base: base, parts: parts };
+  }
+
+  /* ================= 情绪表情 ================= */
+  function faceHappy(T) {
+    return P.circle(0, 0, 62, T.fill, T.line) +
+      P.path('M -36,-6 Q -22,-28 -8,-6', null, T.line, 6) +
+      P.path('M 8,-6 Q 22,-28 36,-6', null, T.line, 6) +
+      P.path('M -28,12 Q 0,44 28,12', null, T.line, 6) +
+      P.blush(-40, 12, 15, '#FF9EA9') + P.blush(40, 12, 15, '#FF9EA9');
+  }
+  function faceSad(T) {
+    return P.circle(0, 0, 62, T.fill, T.line) +
+      P.path('M -38,-24 Q -22,-8 -6,-24', null, T.line, 6) +
+      P.path('M 6,-24 Q 22,-8 38,-24', null, T.line, 6) +
+      P.path('M -26,36 Q 0,14 26,36', null, T.line, 6) +
+      P.path('M -40,-42 L -10,-32', null, T.line, 5) +
+      P.path('M 40,-42 L 10,-32', null, T.line, 5);
+  }
+  function faceAngry(T) {
+    return P.circle(0, 0, 62, T.fill, T.line) +
+      P.path('M -38,-4 Q -22,-18 -6,-4', null, T.line, 6) +
+      P.path('M 6,-4 Q 22,-18 38,-4', null, T.line, 6) +
+      P.path('M -24,32 L 24,32', null, T.line, 6) +
+      P.path('M -40,-36 L -8,-24', null, T.line, 6) +
+      P.path('M 40,-36 L 8,-24', null, T.line, 6);
+  }
+  function faceSleepy(T) {
+    return P.circle(0, 0, 62, T.fill, T.line) +
+      P.path('M -36,-6 Q -22,6 -8,-6', null, T.line, 6) +
+      P.path('M 8,-6 Q 22,6 36,-6', null, T.line, 6) +
+      P.ellipse(0, 26, 12, 14, T.line, T.line, 4) +
+      P.path('M 40,-44 l 10,-10 l 10,10 l -10,10 z', null, T.line, 4) +
+      P.path('M 56,-60 l 8,-8 l 8,8 l -8,8 z', null, T.line, 3.5);
+  }
+  function faceSurprised(T) {
+    return P.circle(0, 0, 62, T.fill, T.line) +
+      P.circle(-24, -10, 15, '#fff', T.line, 4) +
+      P.circle(24, -10, 15, '#fff', T.line, 4) +
+      P.circle(-22, -10, 7, '#3A3F47', null, 0) +
+      P.circle(26, -10, 7, '#3A3F47', null, 0) +
+      P.ellipse(0, 26, 16, 20, T.line, T.line, 4);
+  }
+
+  /* ================= 情绪情境图标 ================= */
+  function rainyArt(T) {
+    return P.cloud(0, -26, 46, '#D7E8F5', '#8FB4CE', 4) +
+      P.path('M -30,18 L -38,48', null, '#7FB6E0', 7) +
+      P.path('M -4,18 L -12,52', null, '#7FB6E0', 7) +
+      P.path('M 24,18 L 16,46', null, '#7FB6E0', 7);
+  }
+  function giftArt(T) {
+    return P.rect(-52, -22, 104, 78, 12, T.fill, T.line) +
+      P.rect(-58, -36, 116, 24, 10, T.fill2, T.line) +
+      P.rect(-11, -36, 22, 92, 6, '#FF8A8A', T.line, 3.5) +
+      P.path('M 0,-36 C -26,-38 -34,-62 -16,-64 C -6,-65 0,-50 0,-36 Z', '#FF8A8A', T.line, 3.5) +
+      P.path('M 0,-36 C 26,-38 34,-62 16,-64 C 6,-65 0,-50 0,-36 Z', '#FF8A8A', T.line, 3.5);
+  }
+  function bedArt(T) {
+    return P.rect(-62, -6, 124, 46, 12, T.fill, T.line) +
+      P.rect(-62, -30, 40, 26, 10, '#FFF6E8', T.line, 3.5) +
+      P.rect(-56, -4, 116, 18, 8, T.fill2, T.line, 3.5) +
+      P.path('M -62,40 L -62,56 M 62,40 L 62,56', null, T.line, 6);
+  }
+
+  /* ================= 自由拼贴新素材 ================= */
+  function rocketArt(T) {
+    return P.path('M 0,-72 C 34,-40 38,10 26,52 L -26,52 C -38,10 -34,-40 0,-72 Z', T.fill, T.line) +
+      P.circle(0, -14, 17, '#D9F0FC', T.line, 4) +
+      P.path('M -26,34 L -52,58 L -24,52 Z', T.fill2, T.line) +
+      P.path('M 26,34 L 52,58 L 24,52 Z', T.fill2, T.line) +
+      P.path('M -14,52 L 0,86 L 14,52 Z', '#FF9A6C', T.line, 3.5);
+  }
+  function planetArt(T) {
+    return P.circle(0, 0, 46, T.fill, T.line) +
+      P.ellipse(0, 0, 76, 22, 'none', T.line, 7) +
+      P.circle(-16, -16, 10, T.fill2, null, 0);
+  }
+  function bubbleArt(T) {
+    return P.circle(0, 0, 40, 'none', T.line, 6) +
+      P.circle(-14, -14, 10, '#FFFFFF', null, 0) +
+      P.circle(-30, 24, 22, 'none', T.line, 5);
+  }
+  function seaweedArt(T) {
+    return P.path('M 0,60 C -18,20 -12,-20 4,-60 C 16,-20 14,20 0,60 Z', T.fill, T.line);
+  }
+  function coralArt(T) {
+    return P.path('M -4,60 L -4,10 M -4,10 C -30,6 -34,-26 -18,-30 M 4,60 L 4,0 M 4,0 C 26,-6 30,-38 14,-42 M -4,34 C 22,32 30,12 18,2',
+      null, T.fill, 9) + P.path('M -8,60 L 10,60', null, T.line, 8);
+  }
+  function submarineArt(T) {
+    return P.ellipse(0, 0, 66, 44, T.fill, T.line) +
+      P.rect(-14, -44, 30, 22, 8, T.fill2, T.line, 3.5) +
+      P.path('M 58,-8 L 88,-26 L 88,26 L 58,8 Z', T.fill2, T.line, 3.5) +
+      P.circle(-26, -6, 14, '#D9F0FC', T.line, 4) +
+      P.circle(-26, -6, 7, '#3A3F47', null, 0);
+  }
+
   /* ================= 注册 ================= */
   PH.Art.whale = whale;
   PH.Art.apple = apple;
@@ -204,9 +321,25 @@
   PH.Art.dotShape = dotShape;
   PH.Art.squareShape = squareShape;
   PH.Art.heartShape = heartShape;
+  PH.Art.bodyPerson = bodyPerson;
+  PH.Art.faceHappy = faceHappy;
+  PH.Art.faceSad = faceSad;
+  PH.Art.faceAngry = faceAngry;
+  PH.Art.faceSleepy = faceSleepy;
+  PH.Art.faceSurprised = faceSurprised;
+  PH.Art.rainyArt = rainyArt;
+  PH.Art.giftArt = giftArt;
+  PH.Art.bedArt = bedArt;
+  PH.Art.rocketArt = rocketArt;
+  PH.Art.planetArt = planetArt;
+  PH.Art.bubbleArt = bubbleArt;
+  PH.Art.seaweedArt = seaweedArt;
+  PH.Art.coralArt = coralArt;
+  PH.Art.submarineArt = submarineArt;
 
   /* 关卡 id → 图形定义 */
   PH.Art.register('snap-whale', function () { return whale(PH.Parts.theme.blue); });
+  PH.Art.register('snap-body', function () { return bodyPerson(PH.Parts.theme.orange); });
 
   /* 物品 id → 图形（供 place / free / sense 机制包按 id 取用） */
   PH.Art.items = {
@@ -217,7 +350,16 @@
     rainbow: [rainbowArt, 'purple'], dog: [dogArt, 'orange'], star: [toyStar, 'yellow'],
     ball: [ball, 'blue'], berry: [berry, 'pink'], lemon: [lemon, 'yellow'],
     bone: [bone, 'orange'], dot: [dotShape, 'blue'], square: [squareShape, 'pink'],
-    heart: [heartShape, 'red']
+    heart: [heartShape, 'red'],
+    /* 身体与情绪 */
+    faceHappy: [faceHappy, 'yellow'], faceSad: [faceSad, 'blue'],
+    faceAngry: [faceAngry, 'red'], faceSleepy: [faceSleepy, 'purple'],
+    faceSurprised: [faceSurprised, 'cyan'],
+    rainy: [rainyArt, 'blue'], gift: [giftArt, 'pink'], bed: [bedArt, 'orange'],
+    /* 自由拼贴 */
+    rocket: [rocketArt, 'red'], planet: [planetArt, 'purple'],
+    bubble: [bubbleArt, 'cyan'], seaweed: [seaweedArt, 'green'],
+    coral: [coralArt, 'pink'], submarine: [submarineArt, 'yellow']
   };
   PH.Art.item = function (id) {
     var it = PH.Art.items[id];

@@ -513,6 +513,13 @@
     }));
     var br = PH.$('#btnReset');
     if (br) br.addEventListener('click', click(function () { if (PH.currentLevel) PH.playLevel(PH.currentLevel); }));
+    var bf = PH.$('#btnFreeDone');
+    if (bf) bf.addEventListener('click', click(function () {
+      /* 自由创作：先存档作品，再通关（作品会出现在收藏册里） */
+      if (PH.currentPack && PH.currentPack.saveWork) PH.currentPack.saveWork();
+      if (PH.currentPack && PH.currentPack.onFinish) PH.currentPack.onFinish();
+      PH.onWin();
+    }));
     var aw = PH.$('#audioWarn');
     if (aw) aw.addEventListener('click', function () { PH.AudioSys.dismissWarn(); });
     var cards = PH.$('#cards');

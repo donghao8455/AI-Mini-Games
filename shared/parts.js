@@ -125,6 +125,61 @@
         PH.Parts.pipe(T, 'W', size));
     },
 
+    /* 电线（电路变体）：比管道细，颜色更暖，一眼能和管道区分 */
+    wire: function (T, dirs, size, fill, stroke) {
+      var h = size / 2, w = size * 0.13;
+      fill = fill || '#FFD34D'; stroke = stroke || '#C99A2E';
+      var out = '';
+      var seg = function (x, y, ww, hh) {
+        return '<rect class="wire-body" x="' + x + '" y="' + y + '" width="' + ww + '" height="' + hh + '" rx="' + (w * 0.6) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="3.5"/>';
+      };
+      if (dirs.indexOf('N') >= 0) out += seg(-w, -h, w * 2, h);
+      if (dirs.indexOf('S') >= 0) out += seg(-w, 0, w * 2, h);
+      if (dirs.indexOf('W') >= 0) out += seg(-h, -w, h, w * 2);
+      if (dirs.indexOf('E') >= 0) out += seg(0, -w, h, w * 2);
+      out += '<circle class="wire-body" cx="0" cy="0" r="' + (w * 1.2) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="3.5"/>';
+      return out;
+    },
+
+    /* ---------------- 机械传动（齿轮） ---------------- */
+    /* 齿轮：teeth 个齿，中心有轴孔 */
+    gear: function (T, r, teeth, fill, stroke) {
+      fill = fill || T.fill; stroke = stroke || T.line;
+      var out = '<circle cx="0" cy="0" r="' + r + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="4"/>';
+      var i, a;
+      for (i = 0; i < teeth; i++) {
+        a = -Math.PI / 2 + i * 2 * Math.PI / teeth;
+        var tx = Math.cos(a) * (r + 7), ty = Math.sin(a) * (r + 7);
+        out += '<circle cx="' + tx.toFixed(1) + '" cy="' + ty.toFixed(1) + '" r="8" fill="' + fill + '" stroke="' + stroke + '" stroke-width="3.5"/>';
+      }
+      out += '<circle cx="0" cy="0" r="' + (r * 0.34) + '" fill="#FFF6E8" stroke="' + stroke + '" stroke-width="4"/>';
+      out += '<circle cx="0" cy="0" r="' + (r * 0.14) + '" fill="' + stroke + '"/>';
+      /* 辐条：转起来时能看出在转 */
+      for (i = 0; i < 4; i++) {
+        a = i * Math.PI / 4;
+        out += '<path d="M 0,0 L ' + (Math.cos(a) * r * 0.72).toFixed(1) + ',' + (Math.sin(a) * r * 0.72).toFixed(1) +
+          '" stroke="' + stroke + '" stroke-width="5" stroke-linecap="round" opacity=".55"/>';
+      }
+      return out;
+    },
+    /* 电机（动力源） */
+    motor: function (T, r) {
+      return '<circle cx="0" cy="0" r="' + r + '" fill="#FFF6E8" stroke="' + T.line + '" stroke-width="4"/>' +
+        '<path d="M ' + (-r * 0.5) + ',' + (r * 0.5) + ' L 0,' + (-r * 0.5) + ' L ' + (r * 0.5) + ',' + (r * 0.5) + ' Z" fill="' + T.accent + '" stroke="' + T.line + '" stroke-width="3.5" stroke-linejoin="round"/>';
+    },
+    /* 灯泡（接通了会亮） */
+    bulb: function (T, r) {
+      return '<circle cx="0" cy="0" r="' + r + '" fill="#FFF6C8" stroke="' + T.line + '" stroke-width="4"/>' +
+        '<path d="M ' + (-r * 0.34) + ',' + (r * 0.7) + ' L ' + (r * 0.34) + ',' + (r * 0.7) + '" stroke="' + T.line + '" stroke-width="5" stroke-linecap="round"/>' +
+        '<path d="M ' + (-r * 0.3) + ',' + (r * 0.95) + ' L ' + (r * 0.3) + ',' + (r * 0.95) + '" stroke="' + T.line + '" stroke-width="5" stroke-linecap="round"/>';
+    },
+    /* 电池 */
+    battery: function (T, r) {
+      return '<rect x="' + (-r * 0.7) + '" y="' + (-r) + '" width="' + (r * 1.4) + '" height="' + (r * 2) + '" rx="8" fill="' + T.fill + '" stroke="' + T.line + '" stroke-width="4"/>' +
+        '<rect x="' + (-r * 0.3) + '" y="' + (-r * 1.2) + '" width="' + (r * 0.6) + '" height="' + (r * 0.25) + '" rx="4" fill="' + T.line + '"/>' +
+        '<text x="0" y="' + (r * 0.35) + '" text-anchor="middle" font-size="' + (r * 0.9) + '" font-weight="700" fill="#fff">' + '+' + '</text>';
+    },
+
     /* ---------------- 剪影（把任意图形渲染成影子） ----------------
      * 不改写源 SVG 属性（易碎），改用 CSS 覆盖：.sil * { fill/stroke: 统一色 }
      * 详见 shared/base.css 的 .sil 规则 */

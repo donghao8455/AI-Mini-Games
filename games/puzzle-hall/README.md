@@ -18,13 +18,15 @@ GUI-AI-Mini-Games/
 │   ├── art.js                      # 共享图形库（用 parts.js 图元拼装）
 │   └── audio/                      # 公共音频：encourage×6 · hint_voice · pass_generic · sfx×4
 ├── packs/                          # 机制包：每种交互模板一份
-│   ├── snap.js                     # 吸附拼装（现有玩法 + M1 顺序 + M5 对称 + M10 数量）
-│   ├── place.js                    # 区域投放（M2 规律 + M3 分类 + M6 影子 + M9 路径）
-│   ├── free.js                     # 自由创作（M4 多解）
-│   ├── link.js                     # 连通/因果（M7 管道电路 + M8 机械传动）
-│   └── sense.js                    # 感官问答（M11 声音 + M12 触感）
+│   ├── snap.js                     # 吸附拼装（现有玩法 + M1 顺序 + M5 对称）
+│   ├── place.js                    # 区域投放（M2 规律 + M3 分类 + M6 影子 + M9 路径 + M10 数量）
+│   ├── free.js                     # 自由创作（M4 多解，带作品存档）
+│   ├── link.js                     # 连通（M7 管道 / 电路两种变体）
+│   ├── machine.js                  # 机械传动（M8 齿轮，装对就转）
+│   └── sense.js                    # 感官问答（M11 声音 + M12 触感 + 情绪识别）
 ├── levels/                         # 关卡数据：纯 JSON 兼容，按玩法分文件
-│   ├── groups.js  snap.js  place.js  pattern.js  count.js  free.js  link.js  sense.js
+│   ├── groups.js  snap.js  place.js  pattern.js  count.js  body.js
+│   ├── free.js  link.js  machine.js  sense.js
 ├── games/
 │   ├── puzzle-hall/                # 本游戏（唯一产品入口）
 │   │   ├── index.html
@@ -44,18 +46,40 @@ GUI-AI-Mini-Games/
 
 调试直达（URL hash）：
 
-- `index.html#snap-whale` / `#place-sort` / `#pattern-abab` / `#pattern-aabb` / `#count-apple` / `#count-fish` / `#free-scene` / `#link-water` / `#sense-shadow` → 直接进入对应关卡
-- `index.html#animal` / `#logic` / `#pattern` / `#count` / `#observe` / `#cause` / `#create` → 直接进入对应分组列表
+- `index.html#snap-whale` / `#snap-body` / `#place-sort` / `#pattern-abab` / `#pattern-aabb` / `#count-apple` / `#count-fish` / `#free-scene` / `#free-space` / `#free-ocean` / `#link-water` / `#link-light` / `#machine-gear` / `#machine-ladder` / `#emotion-rain` / `#emotion-gift` / `#emotion-bed` / `#emotion-proud` / `#sense-shadow` → 直接进入对应关卡
+- `index.html#animal` / `#logic` / `#pattern` / `#count` / `#observe` / `#body` / `#cause` / `#create` → 直接进入对应分组列表
 
 ## 五个机制包
 
 | pack | 交互形态 | 覆盖机制 | 主训思维 |
 | --- | --- | --- | --- |
-| `snap` | 拖到虚线轮廓自动吸附 | 现有玩法 + M1 有序 + M5 对称 | 形状匹配、手眼协调 |
-| `place` | 拖到某个「落点区」 | M2 规律补全 + M3 分类投放 + M6 影子 + M9 路径 + **M10 数量配对** | 分类归类、**规律归纳**、**数感** |
-| `free` | 画布上任意摆放，无唯一解 | M4 多解自由拼 | 创造力、发散思维 |
-| `link` | 放进网格格子里接通通路 | M7 因果管道 + M8 机械传动 | 因果推理、试错规划 |
-| `sense` | 看/听/摸 → 点选 | M11 声音配对 + M12 触感盲猜 | 视觉推理、听觉辨别 |
+| `snap` | 拖到虚线轮廓自动吸附 | 现有玩法 + M1 有序 + M5 对称 | 形状匹配、手眼协调、**自我认知** |
+| `place` | 拖到某个「落点区」 | M2 规律补全 + M3 分类投放 + M6 影子 + M9 路径 + M10 数量配对 | 分类归类、规律归纳、数感 |
+| `free` | 画布上任意摆放，无唯一解 | M4 多解自由拼 | **创造力、发散思维** |
+| `link` | 放进网格格子里接通通路 | M7 因果管道 + M7' 电路接通 | **因果推理**、试错规划 |
+| `machine` | 把零件装到轴座上，装对就真的动起来 | M8 机械传动 | **因果链**、机械结构直觉 |
+| `sense` | 看/听/摸 → 点选 | M6 影子配对 + M11 声音 + M12 触感 + **情绪识别** | 视觉推理、听觉辨别、**情绪认知** |
+
+### `machine` 包：装对就真的会动
+
+齿轮传动是「因果关系」最直观的教具 —— 孩子把齿轮拖到轴座上，位置对了、彼此咬合了，
+机器**当场转起来**，因果关系不用讲就懂了。
+
+- 咬合判定用「中心距 ≈ 两个齿轮绘制半径之和」，容差 13px；
+- 轴座圈半径 `sockets[].r` 应等于该轴座上齿轮的绘制半径（`gears[].r * 0.78`）；
+- 电机是画在底图上的固定件，不需要「装」，它本身就是动力源；
+- 装好的齿轮可以再拖下来重装 —— 幼儿试错零压力；
+- 通关条件：全部齿轮装好 **且** 至少有一个齿轮被电机带动。
+
+### `link` 包的电路变体
+
+同一套连通判定，两种外观：`variant: 'pipe'`（默认，管道接水）、`variant: 'wire'`（电线接通，电池 → 灯泡）。
+接通后灯泡会亮（`.bulb-lit` 光晕动画），孩子能直接看到「接对了 → 灯亮了」。
+
+### `sense` 包的情绪识别模式
+
+`mode: 'emotion'` 时不显示剪影，改为显示**情境图标**（下雨 / 礼物 / 小床 / 星星），
+从 4 个表情里选对应的那个。
 
 ### place 包的三种落点区类型
 
@@ -175,7 +199,10 @@ PH.Parts.cloud(cx, cy, s, T.fill, T.line);
 `localStorage`：
 
 - `cv-hall-settings` —— 设置（语音/音效/自动提示/科普/静音/语言）
-- `cv-hall-progress` —— `{ cleared: [...], stickers: [...], works: {...} }`，通关记录与贴纸
+- `cv-hall-progress` —— `{ cleared: [...], stickers: [...], works: {...} }`
+  - `cleared`：已通关的关卡 id（`group:levelId`）
+  - `stickers`：已解锁的贴纸
+  - `works`：**自由拼贴的作品存档**（每个零件的图案与落点），收藏册里会原样回放孩子自己的作品
 
 与 `vehicle-puzzle` 的 `cv-settings` / `cv-collection` 互不影响。
 

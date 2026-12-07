@@ -54,7 +54,15 @@
     },
 
     /* ---- 卡片 / 奖励 / 收藏 预览 ---- */
-    groupPreview: function (g) { return g.preview ? this.levelPreview({ art: g.preview, id: g.id }) : ''; },
+    groupPreview: function (g) {
+      if (g.preview) {
+        var lvp = PH.Levels.get(g.preview);
+        if (lvp) return this.levelPreview(lvp);
+      }
+      var same = PH.Levels.byGroup(g.id).filter(function (l) { return l.pack === g.pack; });
+      var lv = same[0] || PH.Levels.byGroup(g.id)[0];
+      return lv ? this.levelPreview(lv) : '';
+    },
     levelPreview: function (lv) {
       var art = PH.Art.get(lv.art);
       if (!art) return '';

@@ -110,7 +110,7 @@ body {
 .vcard:active { transform: scale(.97); }
 .vcard .art { width: 78%; height: 58%; display: flex; align-items: center; justify-content: center; flex: none; }
 .vcard .art svg { width: 100%; height: 100%; }
-.vcard .name { font-size: min(calc(var(--u) * 2.3), calc(var(--card, calc(var(--u) * 20)) * .21)); font-weight: 900; line-height: 1.2; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
+.vcard .name { font-size: min(calc(var(--u) * 2.3), calc(var(--card, calc(var(--u) * 20)) * .21)); font-weight: 900; line-height: 1.15; white-space: nowrap; max-width: 94%; overflow: hidden; text-overflow: ellipsis; }
 .vcard .badge {
   position: absolute; top: calc(var(--u)*1.2); right: calc(var(--u)*1.2);
   width: calc(var(--u)*2.6); height: calc(var(--u)*2.6); border-radius: 50%;
@@ -228,6 +228,24 @@ body {
 /* 连通机制的管道：接通后整体变绿 */
 .part.ok .pipe-body { fill: #A8D98A !important; stroke: #4E9A46 !important; }
 .part.flow .part-art { animation: flowGlow 1.2s ease-in-out infinite; }
+
+/* 电路变体：电线 + 灯泡 */
+.wire-body { stroke-linecap: round; }
+.part.ok .wire-body { fill: #FFE08A !important; stroke: #C99A2E !important; }
+.bulb-lit { animation: bulbGlow 1.1s ease-in-out infinite; }
+@keyframes bulbGlow {
+  0%,100% { filter: drop-shadow(0 0 6px rgba(255,214,90,.9)); }
+  50% { filter: drop-shadow(0 0 18px rgba(255,214,90,1)); }
+}
+
+/* 机械传动：轴座与齿轮 */
+.socket-ring { transition: fill .3s ease, stroke .3s ease; }
+.socket.filled .socket-ring { stroke-dasharray: none; stroke: #8fd98a; fill: #F4FBF2; }
+.socket.running .socket-ring { stroke: #4E9A46; fill: #E4F8E1; }
+.gear-body { transform-origin: 0 0; }
+.part.running .gear-body { animation: spin 1.7s linear infinite; }
+.part.running .gear-body .gear-reverse { animation: spin 1.7s linear infinite reverse; }
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
 /* 特效 */
 .fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }

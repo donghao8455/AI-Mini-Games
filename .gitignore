@@ -25,8 +25,9 @@ npm-debug.log*
 yarn-error.log*
 package-lock.json
 
-# ---- 打包产物（由 tools/pack_single.py 生成）----
-games/puzzle-hall/dist/
+# ---- 单文件分发版 games/vehicle-puzzle/dist/puzzle-hall.html 是刻意跟踪的交付物，
+#      由 tools/pack_single.py 生成后随仓库发布，故不加入忽略规则。
+#      （旧规则 games/puzzle-hall/dist/ 指向归并前的路径，已失效，见 028dcd6）
 
 # ---- 回归测试的过程截图（正式截图在 docs/screenshots/）----
 tests/.shots/

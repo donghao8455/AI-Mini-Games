@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""把 puzzle-hall 打包成单个可分发的 HTML 文件
+"""把 拼拼乐大厅打包成单个可分发的 HTML 文件
 
 背景：仓库开发期按 shared/packs/levels 分文件（便于维护），但家长可能只想把
 「一个游戏」单独拷走。file:// 下传统 <script src> 仍然可用，本脚本把这些脚本
@@ -8,7 +8,7 @@
 注意：音频仍是外部文件（mp3），单文件不含音频；音频目录需与 HTML 同级拷贝。
 
 用法：
-  py -3 tools/pack_single.py                # 输出 games/puzzle-hall/dist/puzzle-hall.html
+  py -3 tools/pack_single.py                # 输出 games/vehicle-puzzle/dist/puzzle-hall.html
   py -3 tools/pack_single.py -o out.html
 """
 import os
@@ -17,8 +17,8 @@ import sys
 
 sys.stdout.reconfigure(encoding='utf-8')
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, 'games', 'puzzle-hall', 'index.html')
-DEFAULT_OUT = os.path.join(ROOT, 'games', 'puzzle-hall', 'dist', 'puzzle-hall.html')
+SRC = os.path.join(ROOT, 'games', 'vehicle-puzzle', 'index.html')
+DEFAULT_OUT = os.path.join(ROOT, 'games', 'vehicle-puzzle', 'dist', 'puzzle-hall.html')
 
 # 需要内联的脚本（顺序即加载顺序）
 CORE = [
@@ -31,7 +31,7 @@ CORE = [
 
 
 def scan(dir_rel):
-    """扫描目录下的 *.js，返回相对 games/puzzle-hall 的相对路径（排序）
+    """扫描目录下的 *.js，返回相对 games/vehicle-puzzle 的相对路径（排序）
 
     机制包与关卡数据目录**自动扫描**，新增文件不用改这个脚本。
     加载顺序不影响结果：所有注册都在最后的 PH.init() 之前完成。"""
@@ -90,7 +90,7 @@ def main():
 
     size = os.path.getsize(out)
     print(f'[ok] 已生成 {out}  ({size // 1024} KB)')
-    print('提示：音频不在单文件内，需把 shared/audio/ 与 games/puzzle-hall/audio/ 的 mp3 拷到同级 audio/ 目录。')
+    print('提示：音频不在单文件内，需把 shared/audio/ 与 games/vehicle-puzzle/audio/ 的 mp3 拷到同级 audio/ 目录。')
 
 
 if __name__ == '__main__':

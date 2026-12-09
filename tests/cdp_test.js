@@ -150,7 +150,7 @@ async function main() {
 
   /* ========== 通用：进入某关 ========== */
   async function enterLevel(id) {
-    await goto(`${BASE}/games/puzzle-hall/index.html#${id}`);
+    await goto(`${BASE}/games/vehicle-puzzle/index.html#${id}`);
     await sleep(1200);
     return evaluate(`(() => {
       const lv = PH.Levels.get('${id}');
@@ -443,6 +443,28 @@ async function main() {
     const page = await evaluate(`PH.currentPage()`);
     results.push(['sense 选对通关', page === 'reward', `page=${page}`]);
     await shot('t_sense_reward');
+  }
+
+  /* ========== 5b. transport 载具关卡（从老游戏迁入的 7 关） ========== */
+  {
+    const VID = ['transport-car', 'transport-taxi', 'transport-ship', 'transport-plane',
+                 'transport-truck', 'transport-police', 'transport-lorry'];
+    let allOk = true;
+    const detail = [];
+    for (const vid of VID) {
+      await enterLevel(vid);
+      const n = await evaluate(`PH.Drag.parts.length`);
+      for (let i = 0; i < n; i++) {
+        const t = await evaluate(`(() => { const p = PH.Drag.parts[${i}]; return [p.cx, p.cy]; })()`);
+        await dragPart(i, t);
+      }
+      await sleep(900);            // snap 包通关有 500ms 延迟，等它跳奖励页
+      const st = await evaluate(`({ snapped: PH.Drag.parts.filter(p=>p.snapped).length, page: PH.currentPage() })`);
+      const ok = st.snapped === n && st.page === 'reward';
+      if (!ok) { allOk = false; detail.push(`${vid}(${st.snapped}/${n},${st.page})`); }
+    }
+    results.push(['transport 7 个载具关卡全部可拼装通关', allOk === true, detail.length ? detail.join(' ') : '7/7 通过']);
+    await shot('t_transport_reward');
   }
 
   /* ========== 6. 通用检查：提示 / 重置 / 收藏 / 语言 / 门户 ========== */

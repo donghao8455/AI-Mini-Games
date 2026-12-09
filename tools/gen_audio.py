@@ -9,7 +9,7 @@
 输入：levels/*.js（严格 JSON 兼容，便于本脚本直接解析）
 输出：
   shared/audio/            公共语音 + 音效（全部玩法共用）
-  games/puzzle-hall/audio/ 关卡语音
+  games/vehicle-puzzle/audio/ 关卡语音
 
 用法：
   py -3 tools/gen_audio.py            # 只补缺失的文件
@@ -29,8 +29,9 @@ import edge_tts
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEVELS_DIR = os.path.join(ROOT, 'levels')
 SHARED_AUDIO = os.path.join(ROOT, 'shared', 'audio')
-HALL_AUDIO = os.path.join(ROOT, 'games', 'puzzle-hall', 'audio')
-LEGACY_AUDIO = os.path.join(ROOT, 'games', 'vehicle-puzzle', 'audio')
+GAME_AUDIO = os.path.join(ROOT, 'games', 'vehicle-puzzle', 'audio')
+# 老游戏（已冻结，单文件版）目录：公共音效的备份来源
+LEGACY_AUDIO = os.path.join(ROOT, 'games', 'vehicle-puzzle', 'legacy', 'audio')
 
 ZH_VOICE = 'zh-CN-XiaoyiNeural'      # 活泼童声
 EN_VOICE = 'en-US-AnaNeural'         # 英文童声
@@ -87,12 +88,12 @@ def collect_tasks(levels):
         v = lv.get('voice') or {}
         if v.get('name'):
             name = v['name']
-            tasks.append((HALL_AUDIO, f'name_{lid}.mp3', name.get('zh', ''), 'zh', ZH_VOICE, ZH_RATE, ZH_PITCH))
-            tasks.append((HALL_AUDIO, f'name_{lid}_en.mp3', name.get('en', ''), 'en', EN_VOICE, EN_RATE, EN_PITCH))
+            tasks.append((GAME_AUDIO, f'name_{lid}.mp3', name.get('zh', ''), 'zh', ZH_VOICE, ZH_RATE, ZH_PITCH))
+            tasks.append((GAME_AUDIO, f'name_{lid}_en.mp3', name.get('en', ''), 'en', EN_VOICE, EN_RATE, EN_PITCH))
         if v.get('intro'):
             intro = v['intro']
-            tasks.append((HALL_AUDIO, f'intro_{lid}.mp3', intro.get('zh', ''), 'zh', ZH_VOICE, ZH_RATE, ZH_PITCH))
-            tasks.append((HALL_AUDIO, f'intro_{lid}_en.mp3', intro.get('en', ''), 'en', EN_VOICE, EN_RATE, EN_PITCH))
+            tasks.append((GAME_AUDIO, f'intro_{lid}.mp3', intro.get('zh', ''), 'zh', ZH_VOICE, ZH_RATE, ZH_PITCH))
+            tasks.append((GAME_AUDIO, f'intro_{lid}_en.mp3', intro.get('en', ''), 'en', EN_VOICE, EN_RATE, EN_PITCH))
     return tasks
 
 

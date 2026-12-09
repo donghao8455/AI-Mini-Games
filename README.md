@@ -16,30 +16,31 @@
 全程正向鼓励是**产品底线**：**没有任何负反馈**——不扣分、不显示「错了」、放错安静回位、
 无广告、无倒计时、无排行榜、无失败态。
 
-目前两个产品：
+目前**只有一个产品目录** `games/vehicle-puzzle/`：
 
-- **拼拼乐大厅**（`games/puzzle-hall/`）—— 主产品，活跃开发。19 个关卡、8 个分组、6 种玩法。
-- **交通工具拼拼乐**（`games/vehicle-puzzle/`）—— 早期单文件版，**已冻结**（不再接新功能），
-  保留是因为它能独立分发、且是整个项目的起点。
+- **拼拼乐大厅**（`games/vehicle-puzzle/index.html`）—— 主产品，活跃开发。
+  **26 个关卡、9 个分组、6 种玩法**（含从老游戏迁入的 7 个载具关卡）。
+- **legacy/**（`games/vehicle-puzzle/legacy/`）—— 早期单文件版「交通工具拼拼乐」，**已冻结**。
+  它的 7 个载具关卡已迁入大厅成为「交通工具」分组，这里只保留原始单文件与设计稿作为存档。
 
 ### 2. 跑起来看
 
 ```bash
-# 方式一：双击 games/puzzle-hall/index.html 即可（file:// 下也能跑）
+# 方式一：双击 games/vehicle-puzzle/index.html 即可（file:// 下也能跑）
 # 方式二（推荐，能听到声音）：起个本地服务
 py -3 -m http.server 8767 --bind 127.0.0.1
-# 然后浏览器打开 http://127.0.0.1:8767/games/puzzle-hall/index.html
+# 然后浏览器打开 http://127.0.0.1:8767/games/vehicle-puzzle/index.html
 ```
 
 **调试直达某关**（省得一层层点）——在 URL 后加 hash：
 
 ```
-games/puzzle-hall/index.html#machine-gear     # 齿轮传动
-games/puzzle-hall/index.html#pattern-abab      # 找规律
-games/puzzle-hall/index.html#emotion-rain      # 情绪配对
+games/vehicle-puzzle/index.html#machine-gear     # 齿轮传动
+games/vehicle-puzzle/index.html#pattern-abab      # 找规律
+games/vehicle-puzzle/index.html#emotion-rain      # 情绪配对
 ```
 
-全量清单见 `games/puzzle-hall/README.md`。
+全量清单见 `games/vehicle-puzzle/README.md`。
 
 ### 3. 跑一次回归，确认环境正常
 
@@ -80,7 +81,7 @@ node tests/cdp_test.js http://127.0.0.1:8767
 | --- | --- |
 | 项目怎么走到今天的？踩过哪些坑？ | `docs/PROJECT_NOTES.md` |
 | 为什么是 6 个包而不是 12 个？ | `docs/多机制接入的架构方案.md`（§8 是实现与方案的差异） |
-| 各个包/字段具体怎么用？ | `games/puzzle-hall/README.md` |
+| 各个包/字段具体怎么用？ | `games/vehicle-puzzle/README.md` |
 
 ### 常见第一个坑
 
@@ -102,9 +103,12 @@ GUI-AI-Mini-Games/
 ├── packs/                     # 机制包：每种交互模板一份
 │                              # snap / place / free / link / machine / sense
 ├── levels/                    # 关卡数据：纯 JSON 兼容，按玩法分文件
-├── games/                     # 产品入口，一个游戏一个目录
-│   ├── puzzle-hall/           # 拼拼乐大厅（多玩法版）index.html + audio/ + README
-│   └── vehicle-puzzle/        # 交通工具拼拼乐（单文件经典版，含 design/ 与需求提示词）
+├── games/
+│   └── vehicle-puzzle/        # 唯一产品目录
+│       ├── index.html         # 拼拼乐大厅（主产品）26 关 · 9 分组 · 6 玩法
+│       ├── audio/             # 全部音频（大厅语音 + 老游戏音效/语音）
+│       ├── legacy/            # 老版单文件游戏（已冻结存档）：index.html + design/ + 需求提示词
+│       └── README.md          # 架构与扩展指南
 ├── tools/
 │   ├── gen_audio.py           # 读 levels/*.js 自动生成语音（中英双语）
 │   └── pack_single.py         # 内联成单文件分发版（自动扫描目录）
@@ -130,24 +134,25 @@ GUI-AI-Mini-Games/
 | `tests/` | 验收：交互回归 | — |
 | `docs/` | 决策与历史 | — |
 
-> 生成物不入库：`games/puzzle-hall/dist/`（单文件分发版，`py -3 tools/pack_single.py` 随时可再生成）、
+> 生成物不入库：`games/vehicle-puzzle/dist/`（单文件分发版，`py -3 tools/pack_single.py` 随时可再生成）、
 > `tests/.shots/`（回归测试的过程截图）。
 
 ## 游戏列表
 
 | 游戏 | 目录 | 状态 | 简介 |
 | ---- | ---- | ---- | ---- |
-| 交通工具拼拼乐 | `games/vehicle-puzzle/` | ✅ 已完成 | 拖拽零件拼装小汽车/出租车/轮船/飞机/消防车/警车/货车，含提示、奖励、收藏册、中英文切换 |
-| 拼拼乐大厅 | `games/puzzle-hall/` | ✅ 进行中 | 6 种玩法（吸附拼装/区域投放/自由创作/连通/机械传动/感官问答）、8 个分组、19 个关卡，分层架构，可无限扩展玩法与关卡 |
+| 拼拼乐大厅 | `games/vehicle-puzzle/` | ✅ 进行中 | **26 个关卡、9 个分组、6 种玩法**（吸附拼装/区域投放/自由创作/连通/机械传动/感官问答），分层架构，可无限扩展 |
+| └ 交通工具拼拼乐（老版） | `games/vehicle-puzzle/legacy/` | 🧊 已冻结 | 早期单文件版，7 个载具关卡已迁入大厅；此处仅作存档，不再维护 |
 
-> 交通工具拼拼乐是**冻结状态**（不再接新功能），拼拼乐大厅是**活跃开发**的主产品。
+> 2026-12-09 归并：`games/` 下从两个目录收敛为一个。老游戏的 7 个载具关卡
+> 通过 `tools/migrate_transport.py` 迁入新引擎，成为大厅的「交通工具」分组。
 
 ## 如何运行（速查）
 
 - 门户：双击根目录 `index.html`，选择游戏。
 - 单个游戏：进入对应目录双击 `index.html` 即可，无需服务器、无外部依赖。
 - **想听到声音**：用 http 地址打开（见导览第 2 步）；`file://` 下声音正常，但工具的预览面板会因沙箱机制失效。
-- 调试直达某关：URL 加 hash，如 `games/puzzle-hall/index.html#machine-gear`。
+- 调试直达某关：URL 加 hash，如 `games/vehicle-puzzle/index.html#machine-gear`。
 
 ## 通用设计约定（新游戏请遵守）
 
@@ -158,7 +163,7 @@ GUI-AI-Mini-Games/
 5. **持久化**：进度/设置存 `localStorage`，key 以 `cv-` 前缀命名（可按游戏换前缀，但一个游戏内保持一致）。
 6. **舞台适配**：16:9 舞台居中，尺寸单位基于 `--u = min(1vw, 1.7778vh)`，保证任意窗口不变形。
 7. **双语**：界面文案集中在 `I18N` 字典（zh / en），语音按语言选择（中文 `xxx.mp3` / 英文 `xxx_en.mp3`）。
-8. **代码组织**：两种形态并存 —— 单文件（`games/vehicle-puzzle/`，适合独立分发）与分层（`shared/` + `packs/` + `levels/` + `games/puzzle-hall/`，适合多玩法扩展）。分层版的分发单位是整个仓库目录。
+8. **代码组织**：两种形态并存 —— 单文件（`games/vehicle-puzzle/legacy/`，适合独立分发）与分层（`shared/` + `packs/` + `levels/` + `games/vehicle-puzzle/`，适合多玩法扩展）。分层版的分发单位是整个仓库目录。
 9. **语音来源唯一**：台词写在关卡数据里，由 `tools/gen_audio.py` 生成 mp3；**不要手写语音映射表**（那是 vehicle-puzzle 时代的老做法，已被数据驱动取代）。
 10. **改动必须过回归**：`node tests/cdp_test.js` 的 57 项断言是唯一验收标准。
 
@@ -176,7 +181,7 @@ GUI-AI-Mini-Games/
 2. 复用 `shared/` 的舞台、音频、拖拽、零件生成器。
 3. 跑 `py -3 tools/gen_audio.py` 生成语音；`py -3 tools/pack_single.py` 产出单文件分发版。
 
-详见 `games/puzzle-hall/README.md`。
+详见 `games/vehicle-puzzle/README.md`。
 
 ## 开发辅助
 
@@ -189,7 +194,7 @@ node tests/cdp_test.js http://127.0.0.1:8767
 py -3 tools/gen_audio.py --list
 py -3 tools/gen_audio.py
 
-# 单文件分发版（产物在 games/puzzle-hall/dist/，不入库）
+# 单文件分发版（产物在 games/vehicle-puzzle/dist/，不入库）
 py -3 tools/pack_single.py
 
 # 快速截图（看单个页面状态，不做交互验证）
@@ -198,7 +203,7 @@ mkdir -p tests/.shots
 "/c/Program Files/Google/Chrome/Application/chrome.exe" \
   --headless=new --window-size=1280,720 --virtual-time-budget=3000 \
   --screenshot="$(pwd -W)/tests/.shots/out.png" \
-  "http://127.0.0.1:8767/games/puzzle-hall/index.html#machine-gear"
+  "http://127.0.0.1:8767/games/vehicle-puzzle/index.html#machine-gear"
 ```
 
 - 临时调试文件放 `tests/.shots/`（已被 gitignore），用完可删。

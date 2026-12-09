@@ -1,0 +1,3974 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>拼拼乐大厅</title>
+<style>
+/* =====================================================================
+ * shared/base.css —— 拼拼乐大厅共享样式层
+ * 视觉基调沿用 vehicle-puzzle：奶油色 + 马卡龙 + 圆润卡通 + 粗线条圆角
+ * 尺寸单位：--u = min(1vw, 1.7778vh)，16:9 舞台不变形
+ * ===================================================================== */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  background: linear-gradient(160deg, #fff7ea 0%, #fbf1e2 100%);
+  font-family: "Yuanti SC", "YouYuan", "幼圆", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+  font-weight: 700;
+  color: #4a4038;
+  user-select: none; -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ================= 舞台与页面 ================= */
+.stage {
+  --u: min(1vw, 1.7778vh);
+  position: absolute; left: 50%; top: 50%;
+  width: min(100vw, 177.78vh); height: min(56.25vw, 100vh);
+  transform: translate(-50%, -50%);
+  overflow: hidden; border-radius: calc(var(--u) * 1.2);
+  background: #fbf3e6;
+  box-shadow: 0 calc(var(--u)*1) calc(var(--u)*4) rgba(160,130,90,.18);
+}
+.page {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center;
+  opacity: 0; transform: scale(.97); pointer-events: none;
+  transition: opacity .4s ease, transform .4s ease;
+}
+.page.active { opacity: 1; transform: none; pointer-events: auto; }
+
+/* ================= 文字 ================= */
+.title-cute {
+  font-size: calc(var(--u) * 5.2); font-weight: 900; letter-spacing: .04em;
+  color: #fff; -webkit-text-stroke: .14em #ff9d8e; paint-order: stroke fill;
+  text-shadow: 0 .12em 0 #ffd8cd, 0 .3em .6em rgba(230,150,130,.25);
+  line-height: 1.2;
+}
+.title-cute.dark { -webkit-text-stroke: .1em #ffffff; color: #4a4038; text-shadow: 0 .1em 0 #fff, 0 .2em .5em rgba(0,0,0,.08); }
+.subtitle { font-size: calc(var(--u) * 2.3); color: #5b4a3c; margin-top: calc(var(--u) * 1.2); }
+.subtitle.dark { color: #6b5a4a; }
+
+/* ================= 按钮 ================= */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4em;
+  border: none; cursor: pointer; font-family: inherit; font-weight: 900;
+  font-size: calc(var(--u) * 2.1); line-height: 1;
+  padding: .55em 1.5em; border-radius: 999px;
+  box-shadow: 0 .18em 0 rgba(120,90,50,.18), inset 0 .15em 0 rgba(255,255,255,.65), 0 .4em .9em rgba(170,140,100,.2);
+  transition: transform .15s ease, box-shadow .15s ease, filter .2s ease;
+}
+.btn:hover { transform: translateY(-.08em) scale(1.03); }
+.btn:active { transform: translateY(.12em) scale(.97); box-shadow: 0 .05em 0 rgba(120,90,50,.18), inset 0 .1em 0 rgba(255,255,255,.6); }
+.btn:disabled { filter: saturate(.4) opacity(.7); cursor: default; transform: none; }
+.btn svg { width: 1.2em; height: 1.2em; }
+.btn.yellow { background: linear-gradient(#ffe793, #ffc93c); color: #6b4a00; }
+.btn.blue   { background: linear-gradient(#b4e0f7, #6bbde8); color: #173f5e; }
+.btn.pink   { background: linear-gradient(#ffd9de, #ff9ea9); color: #7a2a32; }
+.btn.peach  { background: linear-gradient(#fff4e3, #ffd9a6); color: #8a4b1f; }
+.btn.mint   { background: linear-gradient(#dff7ea, #9fe0bd); color: #1f5a3a; }
+
+.btn-round {
+  width: calc(var(--u) * 6); height: calc(var(--u) * 6); border-radius: 50%;
+  font-size: calc(var(--u) * 1.75); padding: 0;
+}
+.btn-round svg { width: 55%; height: 55%; }
+.btn-round.txt { font-size: calc(var(--u) * 1.55); }
+.btn-round.txt.en { font-size: calc(var(--u) * 1.6); letter-spacing: .02em; }
+.corner-tr  { position: absolute; top: 4.5%; right: 3.5%; z-index: 5; }
+.corner-tr2 { position: absolute; top: 4.5%; right: 11.5%; z-index: 5; }
+.corner-tl  { position: absolute; top: 4.5%; left: 3.5%; z-index: 5; }
+
+/* ================= 大厅 / 分组 / 关卡列表 ================= */
+.hall { justify-content: safe center; }
+.hall .blob {
+  position: absolute; left: 5%; right: 5%; top: 1%; bottom: 0;
+  border-radius: 50% / 46%;
+  background: radial-gradient(ellipse at center, #ffe6d2 0%, #fff0e2 55%, rgba(255,240,226,0) 72%);
+  pointer-events: none;
+}
+.hall .deco { position: absolute; font-size: calc(var(--u)*2.4); opacity: .8; animation: twinkle 3s ease-in-out infinite; pointer-events: none; }
+.hall > .title-cute, .hall > .subtitle, .hall > .cards, .hall > .cards-more, .hall > .home-actions { position: relative; }
+
+.cards {
+  display: grid; grid-template-columns: repeat(4, var(--card, calc(var(--u) * 20)));
+  justify-content: center; align-content: start;
+  gap: calc(var(--u) * 2.2); margin-top: calc(var(--u) * 3.2);
+  width: 92%; max-height: calc(var(--u) * 28);
+  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; flex: 0 1 auto; min-height: 0;
+}
+.cards::-webkit-scrollbar { display: none; }
+.cards-more { display: none; margin-top: calc(var(--u) * .8); font-size: calc(var(--u) * 1.9); font-weight: 900; color: #a9835f; }
+.cards-more.show { display: block; }
+
+.vcard {
+  width: 100%; aspect-ratio: 1 / 1;
+  border-radius: calc(var(--u) * 2.4); cursor: pointer;
+  border: calc(var(--u)*.35) solid rgba(255,255,255,.95);
+  box-shadow: 0 calc(var(--u)*.6) calc(var(--u)*1.4) rgba(190,150,110,.22), inset 0 0 0 calc(var(--u)*.3) rgba(255,255,255,.55);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: calc(var(--u) * .3);
+  position: relative; transition: transform .2s ease, box-shadow .2s ease;
+  overflow: hidden;
+}
+.vcard:hover { transform: translateY(calc(var(--u)*-.6)) scale(1.03); box-shadow: 0 calc(var(--u)*1.2) calc(var(--u)*2) rgba(190,150,110,.3), inset 0 0 0 calc(var(--u)*.3) rgba(255,255,255,.55); }
+.vcard:active { transform: scale(.97); }
+.vcard .art { width: 78%; height: 58%; display: flex; align-items: center; justify-content: center; flex: none; }
+.vcard .art svg { width: 100%; height: 100%; }
+.vcard .name { font-size: min(calc(var(--u) * 2.3), calc(var(--card, calc(var(--u) * 20)) * .21)); font-weight: 900; line-height: 1.15; white-space: nowrap; max-width: 94%; overflow: hidden; text-overflow: ellipsis; }
+.vcard .badge {
+  position: absolute; top: calc(var(--u)*1.2); right: calc(var(--u)*1.2);
+  width: calc(var(--u)*2.6); height: calc(var(--u)*2.6); border-radius: 50%;
+  background: #ffd85e; display: none; align-items: center; justify-content: center;
+  box-shadow: 0 .15em .4em rgba(200,140,0,.35); color: #fff;
+}
+.vcard .badge svg { width: 60%; height: 60%; }
+.vcard.done .badge { display: inline-flex; }
+.vcard .count { font-size: calc(var(--u)*1.5); color: #8a7a66; line-height: 1.2; }
+
+/* 分组底色 */
+.vcard.t-blue   { background: linear-gradient(#eef8ff, #d8eefa); }
+.vcard.t-green  { background: linear-gradient(#f1f9ef, #ddf0d8); }
+.vcard.t-pink   { background: linear-gradient(#fff1ee, #ffe1da); }
+.vcard.t-purple { background: linear-gradient(#f5f1fd, #e7defa); }
+.vcard.t-orange { background: linear-gradient(#fff8ef, #ffecd8); }
+.vcard.t-yellow { background: linear-gradient(#fff9e6, #fff1cc); }
+
+.home-actions { display: flex; gap: calc(var(--u) * 2.5); margin-top: calc(var(--u) * 4.2); }
+
+/* ================= 拼装页 ================= */
+#scene { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.build { background: linear-gradient(#fdf5e9, #fbf1e2); }
+.hud { position: absolute; inset: 0; pointer-events: none; }
+.hud .btn, .hud .title-cute { pointer-events: auto; }
+.build .title-cute { position: absolute; top: 3%; left: 50%; transform: translateX(-50%); font-size: calc(var(--u) * 3.6); white-space: nowrap; }
+.hint-text {
+  position: absolute; top: 15%; left: 50%; transform: translateX(-50%) scale(.9); opacity: 0;
+  font-size: calc(var(--u) * 3.3); font-weight: 900; color: #fff;
+  -webkit-text-stroke: .12em #ffa394; paint-order: stroke fill; text-shadow: 0 .1em 0 #ffd8cd;
+  transition: opacity .3s ease, transform .3s ease; white-space: nowrap;
+}
+.hint-text.show { opacity: 1; transform: translateX(-50%) scale(1); }
+.build .btn-hint  { position: absolute; left: 3.5%; bottom: 4.5%; }
+.build .btn-reset { position: absolute; right: 3.5%; bottom: 4.5%; }
+.progress {
+  position: absolute; left: 50%; bottom: 4.5%; transform: translateX(-50%);
+  width: calc(var(--u) * 20); height: calc(var(--u) * 4.6); border-radius: 999px;
+  background: #f1e9dc; border: calc(var(--u)*.3) solid #fff; overflow: hidden;
+  box-shadow: 0 .3em .8em rgba(170,140,100,.2); display: flex; align-items: center; justify-content: center;
+}
+.progress .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(#ffe48a, #ffc93c); transition: width .5s cubic-bezier(.2,.8,.3,1.1); }
+.progress span { position: relative; font-size: calc(var(--u) * 1.9); font-weight: 900; color: #6b4a00; }
+
+/* 零件与幽灵轮廓 */
+.part { cursor: grab; touch-action: none; }
+.part.in-tray { animation: floaty 3.2s ease-in-out infinite; }
+.part.dragging { cursor: grabbing; animation: none; }
+.part.dragging .part-art { filter: drop-shadow(0 10px 10px rgba(80,60,30,.28)); }
+.part.snapped { cursor: default; pointer-events: none; animation: none; }
+.part-art { transform-origin: 0 0; }
+.part.anim .part-art { transition: transform .32s cubic-bezier(.25,.9,.35,1.15); }
+.ghost * { fill: #fff !important; stroke: #d2c9bd; stroke-width: 3; stroke-dasharray: 7 5; stroke-linecap: round; }
+.ghost text { opacity: 0; }
+.ghost .hit, .ghost .ns { fill: none !important; stroke: none !important; }
+.ghost { transition: opacity .25s ease; }
+.ghost.near * { fill: #e4f8e1 !important; stroke: #86d47c; }
+.ghost.hint * { fill: #e9fbe4 !important; stroke: #7ccb70; stroke-dasharray: none; }
+.ghost.hint { animation: breathe 1.3s ease-in-out infinite; }
+
+/* 提示元素 */
+.hint-ring { fill: none; stroke: #9fe69a; stroke-width: 10; filter: url(#fGlow); animation: breathe 1.3s ease-in-out infinite; }
+.hint-tray { fill: none; stroke: #9fe69a; stroke-width: 6; stroke-dasharray: 12 10; filter: url(#fGlow); animation: breathe 1.3s ease-in-out infinite; }
+.hint-arrow .bounce { animation: nudge .9s ease-in-out infinite; }
+.hint-arrow path { fill: #8fd98a; stroke: #6fc36a; stroke-width: 2; }
+.hit { fill: transparent; stroke: none; }
+
+/* 剪影：CSS 覆盖源 SVG 的 fill/stroke，保证任意图形都能统一投影 */
+.sil * { fill: #B9B1A3 !important; stroke: #B9B1A3 !important; stroke-width: 3 !important; }
+.sil text { opacity: 0; }
+
+/* 落点区（place 机制） */
+.zone { transition: opacity .25s ease; }
+.zone .zone-box { fill: #fff; stroke: #d9cfc0; stroke-width: 3.5; stroke-dasharray: 9 7; stroke-linejoin: round; }
+.zone .zone-fill { fill: #f6efe2; stroke: none; }
+.zone .zone-label { font-size: 26px; font-weight: 800; fill: #8a7a66; text-anchor: middle; }
+.zone .zone-ico { transition: transform .2s ease; }
+.zone.near .zone-box { stroke: #86d47c; stroke-dasharray: none; }
+.zone.near .zone-fill { fill: #eaf9e6; }
+.zone.done .zone-box { stroke: #8fd98a; stroke-dasharray: none; }
+.zone.done .zone-fill { fill: #e4f8e1; }
+
+/* 连通格子（link 机制） */
+.cell { fill: #fff; stroke: #e3d9ca; stroke-width: 2.5; rx: 10; }
+.cell.hot { fill: #eaf9e6; stroke: #86d47c; }
+.cell.locked { fill: #f3ece1; stroke: #ddd2c2; }
+.pipe { cursor: grab; }
+.pipe.ok .pipe-body { stroke: #8fd98a; }
+
+/* 感官选项（sense 机制） */
+#packOpts {
+  position: absolute; left: 0; right: 0; bottom: 20%;
+  display: none; gap: calc(var(--u) * 3); justify-content: center; align-items: flex-end;
+  pointer-events: auto;
+}
+.opts { display: flex; gap: calc(var(--u) * 3); justify-content: center; align-items: flex-end; }
+.opt {
+  width: calc(var(--u) * 15); height: calc(var(--u) * 15); border-radius: calc(var(--u) * 2);
+  background: #fff; border: calc(var(--u)*.35) solid #fff;
+  box-shadow: 0 calc(var(--u)*.6) calc(var(--u)*1.4) rgba(190,150,110,.24);
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  transition: transform .18s ease, box-shadow .18s ease;
+  font-family: inherit;
+}
+.opt:hover { transform: translateY(calc(var(--u)*-.5)) scale(1.04); }
+.opt:active { transform: scale(.96); }
+.opt svg { width: 80%; height: 80%; }
+.opt.picked { box-shadow: 0 0 0 calc(var(--u)*.5) #ffd85e, 0 calc(var(--u)*.6) calc(var(--u)*1.4) rgba(190,150,110,.24); }
+.opt.shake { animation: softShake .55s ease-in-out; }
+
+/* 自由创作的「完成作品」按钮 */
+#btnFreeDone { position: absolute; left: 50%; bottom: 4.5%; transform: translateX(-50%); display: none; }
+#btnFreeDone.pulse { animation: softPulse 1.8s ease-in-out infinite; }
+
+/* 连通机制的管道：接通后整体变绿 */
+.part.ok .pipe-body { fill: #A8D98A !important; stroke: #4E9A46 !important; }
+.part.flow .part-art { animation: flowGlow 1.2s ease-in-out infinite; }
+
+/* 电路变体：电线 + 灯泡 */
+.wire-body { stroke-linecap: round; }
+.part.ok .wire-body { fill: #FFE08A !important; stroke: #C99A2E !important; }
+.bulb-lit { animation: bulbGlow 1.1s ease-in-out infinite; }
+@keyframes bulbGlow {
+  0%,100% { filter: drop-shadow(0 0 6px rgba(255,214,90,.9)); }
+  50% { filter: drop-shadow(0 0 18px rgba(255,214,90,1)); }
+}
+
+/* 机械传动：轴座与齿轮 */
+.socket-ring { transition: fill .3s ease, stroke .3s ease; }
+.socket.filled .socket-ring { stroke-dasharray: none; stroke: #8fd98a; fill: #F4FBF2; }
+.socket.running .socket-ring { stroke: #4E9A46; fill: #E4F8E1; }
+.gear-body { transform-origin: 0 0; }
+.part.running .gear-body { animation: spin 1.7s linear infinite; }
+.part.running .gear-body .gear-reverse { animation: spin 1.7s linear infinite reverse; }
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+/* 特效 */
+.fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.fx-star { position: absolute; width: calc(var(--u)*1.8); height: calc(var(--u)*1.8); color: #ffd54a; animation: popStar .9s ease-out forwards; }
+.fx-star svg { width: 100%; height: 100%; }
+.fx-heart { position: absolute; font-size: calc(var(--u)*1.9); color: #ff8fa0; animation: popStar 1s ease-out forwards; }
+.fx-ring { position: absolute; width: calc(var(--u)*9); height: calc(var(--u)*9); margin: calc(var(--u)*-4.5) 0 0 calc(var(--u)*-4.5); border-radius: 50%; border: calc(var(--u)*.5) solid #b7ecb0; animation: ringPop .7s ease-out forwards; }
+.sparkle { position: absolute; width: calc(var(--u)*1.6); height: calc(var(--u)*1.6); color: #ffd54a; animation: twinkle 2.6s ease-in-out infinite; pointer-events: none; }
+.sparkle svg { width: 100%; height: 100%; }
+
+/* ================= 奖励页 ================= */
+.reward { background: linear-gradient(#cfe6f6 0%, #e6f2fa 60%, #f3f8fc 100%); justify-content: center; }
+.reward .blocks span { position: absolute; border-radius: 18%; filter: blur(6px); opacity: .65; }
+.reward .blocks span:nth-child(1) { left: -4%; top: 18%; width: 16%; height: 22%; background: #f7c6cf; }
+.reward .blocks span:nth-child(2) { left: 6%; top: 44%; width: 12%; height: 18%; background: #f9e2a8; }
+.reward .blocks span:nth-child(3) { left: 14%; top: 10%; width: 9%; height: 14%; background: #cfe6cf; }
+.reward .blocks span:nth-child(4) { right: -4%; top: 14%; width: 17%; height: 24%; background: #f8d9b5; }
+.reward .blocks span:nth-child(5) { right: 7%; top: 46%; width: 13%; height: 20%; background: #f6c9d1; }
+.reward .blocks span:nth-child(6) { right: 15%; top: 8%; width: 9%; height: 13%; background: #c9dcef; }
+.reward .blocks span:nth-child(7) { left: 22%; bottom: 8%; width: 10%; height: 15%; background: #f9e6c4; }
+.reward .blocks span:nth-child(8) { right: 22%; bottom: 6%; width: 11%; height: 16%; background: #f7d0d8; }
+.reward .title-cute { margin-top: 4%; font-size: calc(var(--u) * 6); }
+.sticker {
+  margin-top: calc(var(--u)*.8); display: inline-flex; align-items: center; gap: .5em;
+  background: #fff; border-radius: 999px; padding: .35em 1.3em;
+  font-size: calc(var(--u) * 2.6); font-weight: 900; color: #ff8a7a;
+  box-shadow: 0 .25em .8em rgba(120,160,200,.25); border: .12em solid #ffe3dd;
+}
+.sticker svg { width: 1.1em; height: 1.1em; color: #ffd54a; }
+.reward .vehicle { width: 46%; margin-top: 1%; filter: drop-shadow(0 1.4em 1.2em rgba(80,120,160,.22)); }
+.reward .vehicle.hop { animation: hop 1.6s ease-in-out infinite; }
+.reward .vehicle.float { animation: floatSlow 3.2s ease-in-out infinite; }
+.reward .vehicle.sway { animation: sway 2.8s ease-in-out infinite; }
+.reward .vehicle.drive { animation: driveMove 3.4s ease-in-out infinite; }
+.reward .vehicle svg { width: 100%; height: auto; }
+.reward-actions { display: flex; gap: calc(var(--u) * 3); margin-top: 2.5%; }
+.cf { position: absolute; animation: floatUp var(--d) ease-in-out var(--delay) infinite; opacity: .85; }
+.cf.ribbon { width: calc(var(--u)*.75); height: calc(var(--u)*2.4); border-radius: 999px; background: linear-gradient(#ffb4a8, #ff8fa0); transform: rotate(var(--r)); }
+.cf.ribbon:nth-child(3n) { background: linear-gradient(#a8dcff, #7cc3f5); }
+.cf.ribbon:nth-child(3n+1) { background: linear-gradient(#ffe29a, #ffc93c); }
+.cf.star { width: calc(var(--u)*2.2); height: calc(var(--u)*2.2); background: #ffd85e; clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.cf.heart { font-size: calc(var(--u)*2.4); color: #ff8fa0; line-height: 1; }
+.cf.heart::before { content: "\2665"; }
+
+/* ================= 收藏页 ================= */
+.collection { background: linear-gradient(#fdf5e9, #fbf1e2); }
+.collection .title-cute { margin-top: 3.5%; }
+.grid {
+  margin-top: calc(var(--u) * 3.2); width: 92%; flex: 1;
+  background: rgba(255,255,255,.45); border-radius: calc(var(--u) * 2.4);
+  box-shadow: inset 0 0 0 calc(var(--u)*.3) #fff;
+  display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr;
+  gap: calc(var(--u) * 2.4); padding: calc(var(--u) * 2.2);
+}
+.slot { border-radius: calc(var(--u) * 1.8); display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+.slot.locked { border: calc(var(--u)*.3) dashed #e2d7c8; background: rgba(255,255,255,.35); }
+.slot.locked .empty { display: flex; flex-direction: column; align-items: center; gap: .4em; color: #d8cfc2; font-size: calc(var(--u) * 1.9); }
+.slot.locked .empty svg { width: calc(var(--u)*3.6); height: calc(var(--u)*3.6); color: #eadfcc; }
+.slot.open { border: calc(var(--u)*.35) solid #fff; box-shadow: 0 0 0 calc(var(--u)*.35) #fff6d8, 0 calc(var(--u)*.6) calc(var(--u)*1.6) rgba(200,170,120,.28); animation: slotGlow 2.4s ease-in-out infinite; }
+.slot.open svg { width: 72%; margin-bottom: calc(var(--u) * 1.4); }
+.slot .name { position: absolute; bottom: 5%; font-size: calc(var(--u) * 1.7); font-weight: 900; color: #7a6a58; }
+.collection .btn { margin: calc(var(--u) * 1.8) 0 calc(var(--u) * 2.6); }
+
+/* ================= 设置弹窗 ================= */
+.modal { position: absolute; inset: 0; background: rgba(90,70,50,.28); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .25s ease; z-index: 20; backdrop-filter: blur(2px); }
+.modal.show { opacity: 1; pointer-events: auto; }
+.modal-card {
+  background: #fffaf2; border-radius: calc(var(--u) * 2.4); padding: calc(var(--u) * 3) calc(var(--u) * 4);
+  box-shadow: 0 calc(var(--u)*1) calc(var(--u)*3) rgba(120,90,50,.25), inset 0 0 0 calc(var(--u)*.3) #fff;
+  width: calc(var(--u) * 38); display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.6);
+  transform: scale(.9); transition: transform .25s ease;
+}
+.modal.show .modal-card { transform: none; }
+.modal-card h2 { font-size: calc(var(--u) * 3); color: #6b4a2a; }
+.row { display: flex; align-items: center; justify-content: space-between; width: 100%; font-size: calc(var(--u) * 2.1); color: #5b4a3c; padding: calc(var(--u)*.6) 0; cursor: pointer; }
+.row input { display: none; }
+.switch { width: calc(var(--u) * 5.2); height: calc(var(--u) * 2.8); border-radius: 999px; background: #e5dccf; position: relative; transition: background .2s ease; flex: none; }
+.switch::after { content: ""; position: absolute; top: calc(var(--u)*.3); left: calc(var(--u)*.3); width: calc(var(--u)*2.2); height: calc(var(--u)*2.2); border-radius: 50%; background: #fff; box-shadow: 0 .1em .3em rgba(0,0,0,.2); transition: left .2s ease; }
+.row input:checked + .switch { background: #8fd98a; }
+.row input:checked + .switch::after { left: calc(var(--u)*2.7); }
+
+/* ================= 动画（均柔和低频） ================= */
+@keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes twinkle { 0%,100% { opacity: .35; transform: scale(.85) rotate(-8deg); } 50% { opacity: .9; transform: scale(1.1) rotate(8deg); } }
+@keyframes breathe { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
+@keyframes nudge { 0%,100% { transform: translate(0,0); } 50% { transform: translate(7px,7px); } }
+@keyframes popStar { 0% { transform: translate(0,0) scale(.4); opacity: 1; } 100% { transform: translate(var(--tx), var(--ty)) scale(1.1); opacity: 0; } }
+@keyframes ringPop { 0% { transform: scale(.5); opacity: .9; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes hop { 0%,100% { transform: translateY(0) rotate(0); } 12% { transform: translateY(-3%) rotate(-2deg); } 24% { transform: translateY(0) rotate(1deg); } 36% { transform: translateY(-1.5%) rotate(0); } 48% { transform: translateY(0); } }
+@keyframes floatSlow { 0%,100% { transform: translateY(2.5%) rotate(-1deg); } 50% { transform: translateY(-2.5%) rotate(1deg); } }
+@keyframes sway { 0%,100% { transform: rotate(-1.2deg) translateY(0); } 50% { transform: rotate(1.2deg) translateY(-1%); } }
+@keyframes driveMove { 0%,100% { transform: translateX(-1.4%) rotate(-.5deg); } 50% { transform: translateX(1.4%) rotate(.5deg); } }
+@keyframes floatUp { 0% { transform: translate(0, calc(var(--u)*2)) rotate(0); } 50% { transform: translate(calc(var(--tx)), calc(var(--u)*-3)) rotate(20deg); } 100% { transform: translate(0, calc(var(--u)*2)) rotate(0); } }
+@keyframes slotGlow { 0%,100% { box-shadow: 0 0 0 calc(var(--u)*.35) #fff6d8, 0 calc(var(--u)*.6) calc(var(--u)*1.6) rgba(200,170,120,.28); } 50% { box-shadow: 0 0 0 calc(var(--u)*.5) #fffbe8, 0 calc(var(--u)*.6) calc(var(--u)*2) rgba(200,170,120,.35); } }
+@keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2.5%); } }
+@keyframes flowDash { to { stroke-dashoffset: -40; } }
+@keyframes softShake {
+  0%,100% { transform: translateX(0); }
+  25% { transform: translateX(calc(var(--u) * -1.2)); }
+  60% { transform: translateX(calc(var(--u) * 1.2)); }
+}
+@keyframes softPulse {
+  0%,100% { transform: translateX(-50%) scale(1); }
+  50% { transform: translateX(-50%) scale(1.06); }
+}
+@keyframes flowGlow { 0%,100% { opacity: 1; } 50% { opacity: .72; } }
+.vcard svg { animation: bob 3.4s ease-in-out infinite; }
+
+/* 音频不可用提示 */
+.audioWarn { position: fixed; left: .9em; bottom: .3em; transform: translateY(180%); z-index: 90; max-width: min(70vw, 560px);
+  padding: .28em 1em; border-radius: 999px; background: #fffdf6; border: .12em solid #f3cf9b; color: #6b4a00;
+  font-size: clamp(11px, 1.6vmin, 14px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: 0 .18em .6em rgba(120,90,50,.18); cursor: pointer; transition: transform .35s ease; }
+.audioWarn.show { transform: translateY(0); }
+
+</style>
+</head>
+<body data-audio-base="audio/" data-voice-base="audio/">
+<div class="audioWarn" id="audioWarn"></div>
+<div class="stage" id="stage">
+
+  <!-- ========== 大厅 ========== -->
+  <section class="page hall active" id="page-hall">
+    <div class="blob"></div>
+    <h1 class="title-cute" id="hallTitle">拼拼乐大厅</h1>
+    <p class="subtitle" id="hallSub">挑一个玩法开始吧</p>
+    <div class="cards" id="cards"></div>
+    <div class="cards-more" id="cardsMore"></div>
+    <div class="home-actions">
+      <button class="btn yellow" id="btnCollection"></button>
+      <button class="btn blue" id="btnSettings"></button>
+    </div>
+    <button class="btn mint btn-round txt corner-tr2" data-lang-btn aria-label="Switch language"></button>
+    <button class="btn blue btn-round txt corner-tr" id="muteHall" aria-label="静音"></button>
+  </section>
+
+  <!-- ========== 关卡列表 ========== -->
+  <section class="page hall" id="page-list">
+    <div class="blob"></div>
+    <h1 class="title-cute" id="listTitle"></h1>
+    <p class="subtitle" id="listSub"></p>
+    <div class="cards" id="listCards"></div>
+    <div class="cards-more" id="cardsMore2"></div>
+    <div class="home-actions">
+      <button class="btn peach" id="btnBackList"></button>
+    </div>
+    <button class="btn mint btn-round txt corner-tr2" data-lang-btn aria-label="Switch language"></button>
+    <button class="btn blue btn-round txt corner-tr" id="muteList" aria-label="静音"></button>
+  </section>
+
+  <!-- ========== 拼装页 ========== -->
+  <section class="page build" id="page-build">
+    <svg id="scene" viewBox="0 0 1080 608" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="hud">
+      <button class="btn peach btn-round corner-tl" id="btnHomeHall" aria-label="回到大厅"></button>
+      <h1 class="title-cute dark" id="buildTitle"></h1>
+      <div class="hint-text" id="hintText">放这里试试</div>
+      <button class="btn blue btn-round txt corner-tr" id="muteBuild" aria-label="静音"></button>
+      <button class="btn mint btn-round txt corner-tr2" data-lang-btn aria-label="Switch language"></button>
+      <button class="btn peach btn-hint" id="btnHint"></button>
+      <div class="progress"><div class="fill" id="progressFill"></div><span id="progressText">完成 0/0</span></div>
+      <button class="btn blue btn-reset" id="btnReset"></button>
+      <button class="btn yellow" id="btnFreeDone"></button>
+    </div>
+    <div id="packOpts"></div>
+    <div class="fx" id="fx"></div>
+  </section>
+
+  <!-- ========== 完成奖励页 ========== -->
+  <section class="page reward" id="page-reward">
+    <div class="blocks"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="fx" id="rewardFx"></div>
+    <h1 class="title-cute" id="rewardTitle">太棒啦！</h1>
+    <div class="sticker" id="rewardText"></div>
+    <div class="vehicle" id="rewardArt"></div>
+    <div class="reward-actions">
+      <button class="btn mint btn-round txt corner-tl" data-lang-btn aria-label="Switch language"></button>
+      <button class="btn pink" id="btnAgain"></button>
+      <button class="btn yellow" id="btnNext"></button>
+      <button class="btn pink" id="btnHome2"></button>
+    </div>
+  </section>
+
+  <!-- ========== 收藏页 ========== -->
+  <section class="page collection" id="page-collection">
+    <h1 class="title-cute dark" id="colTitle">我的拼贴册</h1>
+    <div class="grid" id="grid"></div>
+    <button class="btn yellow" id="btnBack"></button>
+    <button class="btn blue btn-round txt corner-tr" id="muteCollection" aria-label="静音"></button>
+    <button class="btn mint btn-round txt corner-tr2" data-lang-btn aria-label="Switch language"></button>
+  </section>
+
+  <!-- ========== 设置 ========== -->
+  <div class="modal" id="settingsModal">
+    <div class="modal-card">
+      <h2 id="setTitle">设置</h2>
+      <label class="row"><span id="setVoice">语音鼓励</span><input type="checkbox" data-set="voice"><i class="switch"></i></label>
+      <label class="row"><span id="setSfx">音效</span><input type="checkbox" data-set="sfx"><i class="switch"></i></label>
+      <label class="row"><span id="setAuto">自动提示</span><input type="checkbox" data-set="autoHint"><i class="switch"></i></label>
+      <label class="row"><span id="setFacts">科普小知识</span><input type="checkbox" data-set="facts"><i class="switch"></i></label>
+      <button class="btn yellow" id="btnCloseSettings">好的</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+ * shared/core.js —— 拼拼乐大厅共享内核（页面状态机 · 存储 · 收藏册 · 语言 · 静音）
+ * 全局命名空间：window.PH
+ * 约定：无构建、无 ES Module、无 fetch（保证 file:// 双击可运行）
+ * ===================================================================== */
+(function () {
+  'use strict';
+  var PH = window.PH = window.PH || {};
+
+  /* ---------------- 基础工具 ---------------- */
+  PH.$ = function (s, r) { return (r || document).querySelector(s); };
+  PH.$$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  PH.el = function (tag, cls, html) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (html != null) n.innerHTML = html;
+    return n;
+  };
+  PH.clamp = function (v, a, b) { return v < a ? a : (v > b ? b : v); };
+  PH.dist = function (x1, y1, x2, y2) { return Math.hypot(x2 - x1, y2 - y1); };
+
+  /* ---------------- 画布与图层 ---------------- */
+  PH.VB = { w: 1080, h: 608 };
+  PH.LAYERS = ['BaseUnder', 'Under', 'GhostUnder', 'Base', 'GhostOver', 'Over', 'Hint', 'Tray'];
+
+  /* ---------------- 通用文案（双语文案集中管理） ---------------- */
+  PH.I18N = {
+    zh: {
+      hallTitle: '拼拼乐大厅', hallSub: '挑一个玩法开始吧',
+      collection: '收藏册', settings: '设置', hint: '提示', reset: '重置',
+      mute: '静音', muted: '已静音', back: '返回', homeBtn: '回到大厅',
+      progress: function (n, total) { return '完成 ' + n + '/' + total; },
+      hintText: '放这里试试',
+      rewardTitle: '太棒啦！', sticker: function (n) { return n + '完成啦！'; },
+      again: '再玩一次', next: '下一个', done: '已完成',
+      colTitle: '我的拼贴册', comingSoon: '敬请期待', levels: '关卡',
+      setTitle: '设置', setVoice: '语音鼓励', setSfx: '音效', setAuto: '自动提示', setFacts: '科普小知识',
+      ok: '好的', langBtn: 'EN',
+      freeDone: '完成作品', pickOne: '选一个吧',
+      audioWarnTap: '点一下屏幕，就能听到声音啦',
+      audioWarnEnv: '这个窗口加载不到声音文件，用浏览器打开游戏就有声音啦',
+      groupCount: function (n) { return n + ' 个关卡'; },
+      shadowHint: '哪个是它的影子呢？'
+    },
+    en: {
+      hallTitle: 'Puzzle Hall', hallSub: 'Pick a way to play',
+      collection: 'Stickers', settings: 'Settings', hint: 'Hint', reset: 'Reset',
+      mute: 'Mute', muted: 'Muted', back: 'Back', homeBtn: 'Back to hall',
+      progress: function (n, total) { return n + '/' + total + ' done'; },
+      hintText: 'Try it here',
+      rewardTitle: 'Amazing!', sticker: function (n) { return n + ' is ready!'; },
+      again: 'Play Again', next: 'Next', done: 'Done',
+      colTitle: 'My Sticker Book', comingSoon: 'Coming Soon', levels: 'Levels',
+      setTitle: 'Settings', setVoice: 'Voice praise', setSfx: 'Sound effects', setAuto: 'Auto hints', setFacts: 'Fun facts',
+      ok: 'OK', langBtn: '中',
+      freeDone: 'Finish', pickOne: 'Pick one',
+      audioWarnTap: 'Tap the screen once to turn on sound',
+      audioWarnEnv: "Sound files can't load in this window. Open the game in a browser to hear it.",
+      groupCount: function (n) { return n + ' level' + (n > 1 ? 's' : ''); },
+      shadowHint: 'Which one is its shadow?'
+    }
+  };
+  PH.t = function () { return PH.I18N[PH.S.lang] || PH.I18N.zh; };
+
+  /* ---------------- 设置与进度（localStorage 持久化） ---------------- */
+  var DEFAULTS = { voice: true, sfx: true, autoHint: true, facts: true, muted: false, lang: 'zh' };
+  var SK = 'cv-hall-settings', PK = 'cv-hall-progress';
+  function readJSON(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key) || ''); return v || fallback; }
+    catch (e) { return fallback; }
+  }
+  PH.S = Object.assign({}, DEFAULTS, readJSON(SK, {}));
+  PH.progress = Object.assign({ cleared: [], stickers: [], works: {} }, readJSON(PK, {}));
+  PH.saveS = function () { try { localStorage.setItem(SK, JSON.stringify(PH.S)); } catch (e) {} };
+  PH.saveP = function () { try { localStorage.setItem(PK, JSON.stringify(PH.progress)); } catch (e) {} };
+  PH.isCleared = function (id) { return PH.progress.cleared.indexOf(id) >= 0; };
+  PH.markCleared = function (id) {
+    if (PH.isCleared(id)) return;
+    PH.progress.cleared.push(id);
+    var st = (PH.currentLevel && PH.currentLevel.sticker) || null;
+    if (st && PH.progress.stickers.indexOf(st) < 0) PH.progress.stickers.push(st);
+    PH.saveP();
+  };
+
+  /* ---------------- 关卡 / 分组 / 机制包 注册表 ---------------- */
+  PH.Levels = {
+    list: [],
+    registerAll: function (arr) {
+      (arr || []).forEach(function (l) { PH.Levels.list.push(l); });
+    },
+    get: function (id) {
+      for (var i = 0; i < PH.Levels.list.length; i++) if (PH.Levels.list[i].id === id) return PH.Levels.list[i];
+      return null;
+    },
+    byGroup: function (g) {
+      return PH.Levels.list.filter(function (l) { return l.group === g; });
+    }
+  };
+  PH.Groups = {
+    list: [],
+    registerAll: function (arr) { (arr || []).forEach(function (g) { PH.Groups.list.push(g); }); },
+    get: function (id) {
+      for (var i = 0; i < PH.Groups.list.length; i++) if (PH.Groups.list[i].id === id) return PH.Groups.list[i];
+      return null;
+    }
+  };
+  PH.Packs = {
+    map: {},
+    register: function (id, pack) { PH.Packs.map[id] = pack; },
+    get: function (id) { return PH.Packs.map[id] || null; }
+  };
+  PH.Art = {
+    defs: {},
+    register: function (id, fn) { PH.Art.defs[id] = fn; },
+    get: function (id) { return PH.Art.defs[id] ? PH.Art.defs[id]() : null; }
+  };
+
+  /* ---------------- DOM 引用与页面切换 ---------------- */
+  var pages = {};
+  var current = 'hall';
+  PH.currentPage = function () { return current; };
+  PH.show = function (name) {
+    Object.keys(pages).forEach(function (k) { if (pages[k]) pages[k].classList.toggle('active', k === name); });
+    current = name;
+  };
+  PH.bindPages = function () {
+    pages = {
+      hall: PH.$('#page-hall'), list: PH.$('#page-list'), build: PH.$('#page-build'),
+      reward: PH.$('#page-reward'), collection: PH.$('#page-collection')
+    };
+  };
+
+  /* ---------------- 场景（SVG 图层栈） ---------------- */
+  PH.Scene = {
+    scene: null, layers: {},
+    init: function () {
+      this.scene = PH.$('#scene');
+      if (!this.scene) return;
+      this.reset();
+    },
+    reset: function () {
+      if (!this.scene) return;
+      var defs = '<defs><filter id="fGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6"/></filter></defs>' +
+        '<g id="world">' + PH.LAYERS.map(function (n) { return '<g id="ly' + n + '"></g>'; }).join('') + '</g>';
+      this.scene.innerHTML = defs;
+      var self = this;
+      this.layers = {};
+      PH.LAYERS.forEach(function (n) { self.layers[n] = PH.$('#ly' + n); });
+    },
+    set: function (layer, svg) { if (this.layers[layer]) this.layers[layer].innerHTML = svg || ''; },
+    /* 屏幕坐标 → 画布（viewBox）坐标 */
+    toLocal: function (e) {
+      var pt = this.scene.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      var q = pt.matrixTransform(this.scene.getScreenCTM().inverse());
+      return { x: q.x, y: q.y };
+    }
+  };
+
+  /* ---------------- 进度条 / 提示文字 / 特效 ---------------- */
+  PH.setProgress = function (n, total) {
+    var t = PH.t();
+    var tf = PH.$('#progressText'), fl = PH.$('#progressFill');
+    if (tf) tf.textContent = t.progress(n, total);
+    if (fl) fl.style.width = (total ? (n / total * 100) : 0) + '%';
+  };
+  PH.showHintText = function (text, on) {
+    var el = PH.$('#hintText');
+    if (!el) return;
+    if (text) el.textContent = text;
+    el.classList.toggle('show', !!on);
+  };
+  PH.fxAt = function (cx, cy) {
+    var fx = PH.$('#fx');
+    if (!fx) return;
+    var L = cx / PH.VB.w * 100, T = cy / PH.VB.h * 100;
+    var ring = PH.el('span', 'fx-ring');
+    ring.style.left = L + '%'; ring.style.top = T + '%';
+    fx.appendChild(ring);
+    for (var i = 0; i < 6; i++) {
+      var s = PH.el('span', (i === 2 || i === 5) ? 'fx-heart' : 'fx-star');
+      if (s.className === 'fx-star') s.innerHTML = PH.ICONS.star;
+      var a = Math.PI * 2 * i / 6 + Math.random() * 0.5;
+      var r = 60 + Math.random() * 50;
+      s.style.left = L + '%'; s.style.top = T + '%';
+      s.style.setProperty('--tx', (Math.cos(a) * r) + 'px');
+      s.style.setProperty('--ty', (Math.sin(a) * r - 30) + 'px');
+      fx.appendChild(s);
+      (function (n) { setTimeout(function () { n.remove(); }, 1100); })(s);
+    }
+    setTimeout(function () { ring.remove(); }, 800);
+  };
+
+  PH.ICONS = {
+    star: '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z" fill="currentColor"/></svg>',
+    speakerOn: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 9q3 3 0 6M19 6.5q5 5.5 0 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    speakerOff: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M17 9.5l5 5M22 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    speaker: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 9q3 3 0 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>',
+    book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 3v18M12 8h4M12 12h4"/></svg>',
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/></svg>',
+    reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 1 2.4 5.7"/><path d="M4 19v-5h5"/></svg>',
+    next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg>'
+  };
+
+  /* ---------------- 大厅：分组卡片 ---------------- */
+  var CARD_GAP = 2.2, CARD_MAX = 25, CARD_MIN = 7.5, CARD_BOX_H = 28, CARD_BOX_W = 92;
+  function updateCardsMore() {
+    var box = PH.$('#cards'), el = PH.$('#cardsMore');
+    if (!box || !el) return;
+    var more = box.scrollHeight > box.clientHeight + 2 && box.scrollTop + box.clientHeight < box.scrollHeight - 2;
+    el.classList.toggle('show', more);
+    el.textContent = PH.S.lang === 'en' ? 'Swipe to see more ↓' : '还有更多，滑一滑 ↓';
+  }
+  PH.updateCardsMore = updateCardsMore;
+
+  PH.renderHall = function () {
+    var box = PH.$('#cards');
+    if (!box) return;
+    var groups = PH.Groups.list;
+    var n = groups.length;
+    var cols = n <= 4 ? Math.max(1, n) : n <= 6 ? 3 : n <= 12 ? 4 : 5;
+    var rows = Math.ceil(n / cols);
+    var byW = (CARD_BOX_W - (cols - 1) * CARD_GAP) / cols;
+    var byH = (CARD_BOX_H - (rows - 1) * CARD_GAP) / rows;
+    var card = Math.max(CARD_MIN, Math.min(CARD_MAX, byW, byH));
+    box.style.setProperty('--card', 'calc(var(--u) * ' + card.toFixed(2) + ')');
+    box.style.gridTemplateColumns = 'repeat(' + cols + ', var(--card))';
+    var visibleRows = Math.max(1, Math.floor((CARD_BOX_H + CARD_GAP) / (card + CARD_GAP) + .001));
+    var maxH = Math.min(CARD_BOX_H, visibleRows * card + (visibleRows - 1) * CARD_GAP);
+    box.style.maxHeight = 'calc(var(--u) * ' + maxH.toFixed(2) + ')';
+    box.innerHTML = '';
+    groups.forEach(function (g) {
+      var lv = PH.Levels.byGroup(g.id);
+      var c = PH.el('div', 'vcard t-' + (g.theme || 'blue'));
+      if (lv.length && PH.isCleared(lv[0].id)) c.classList.add('done');
+      var preview = PH.Packs.get(g.pack) && PH.Packs.get(g.pack).groupPreview
+        ? PH.Packs.get(g.pack).groupPreview(g) : '';
+      c.innerHTML = '<span class="badge">' + PH.ICONS.star + '</span>' +
+        '<div class="art">' + preview + '</div>' +
+        '<div class="name">' + g.title[PH.S.lang === 'en' ? 'en' : 'zh'] + '</div>' +
+        '<div class="count">' + PH.t().groupCount(lv.length) + '</div>';
+      c.addEventListener('click', function () { PH.AudioSys.init(); PH.AudioSys.click(); PH.openGroup(g.id); });
+      box.appendChild(c);
+    });
+    PH.decorate();
+    updateCardsMore();
+  };
+
+  PH.decorate = function () {
+    var stage = PH.$('#stage');
+    if (!stage) return;
+    PH.$$('.hall .deco').forEach(function (n) { n.remove(); });
+    [[8, 14], [90, 12], [93, 78], [5, 80]].forEach(function (p, i) {
+      var s = PH.el('span', 'deco');
+      s.style.left = p[0] + '%'; s.style.top = p[1] + '%';
+      s.style.animationDelay = (i * 0.5) + 's';
+      s.innerHTML = PH.ICONS.star;
+      s.style.color = ['#ffd54a', '#ff9ea9', '#9fd8f5', '#b7e4a8'][i % 4];
+      var host = PH.$('#page-hall');
+      if (host) host.appendChild(s);
+    });
+  };
+
+  /* ---------------- 关卡列表页 ---------------- */
+  PH.openGroup = function (gid) {
+    var g = PH.Groups.get(gid);
+    if (!g) return;
+    PH.currentGroup = g;
+    var t = PH.t();
+    var title = PH.$('#listTitle');
+    if (title) title.textContent = g.title[PH.S.lang === 'en' ? 'en' : 'zh'];
+    var sub = PH.$('#listSub');
+    if (sub) sub.textContent = t.hallSub;
+    var box = PH.$('#listCards');
+    if (box) {
+      box.innerHTML = '';
+      PH.Levels.byGroup(gid).forEach(function (lv) {
+        var c = PH.el('div', 'vcard t-' + (g.theme || 'blue'));
+        if (PH.isCleared(lv.id)) c.classList.add('done');
+        var pv = PH.Packs.get(lv.pack) && PH.Packs.get(lv.pack).levelPreview
+          ? PH.Packs.get(lv.pack).levelPreview(lv) : '';
+        c.innerHTML = '<span class="badge">' + PH.ICONS.star + '</span>' +
+          '<div class="art">' + pv + '</div>' +
+          '<div class="name">' + lv.title[PH.S.lang === 'en' ? 'en' : 'zh'] + '</div>';
+        c.addEventListener('click', function () { PH.AudioSys.init(); PH.AudioSys.click(); PH.playLevel(lv); });
+        box.appendChild(c);
+      });
+    }
+    PH.show('list');
+  };
+
+  /* ---------------- 空闲自动提示（受设置里的 autoHint 开关控制） ----------------
+   * 移植自 vehicle-puzzle 的 resetIdle：孩子 15 秒没有有效操作就自动给一次提示。
+   * 重置时机：进入关卡 / 拖放成功 / 手动点提示；通关后清除。 */
+  PH.Idle = {
+    timer: null, DELAY: 15000,
+    reset: function () {
+      this.clear();
+      if (!PH.S.autoHint || PH.won) return;
+      var self = this;
+      this.timer = setTimeout(function () { PH.Idle.fire(); }, this.DELAY);
+    },
+    clear: function () {
+      clearTimeout(this.timer);
+      this.timer = null;
+    },
+    fire: function () {
+      if (PH.Drag.drag) { this.reset(); return; }    // 正在拖拽就稍后再试
+      if (!PH.won && PH.currentPack && PH.currentPack.hint) {
+        PH.currentPack.hint();
+        this.reset();
+      }
+    }
+  };
+
+  /* ---------------- 关卡播放 ---------------- */
+  PH.currentLevel = null;
+  PH.currentPack = null;
+  PH.playLevel = function (lv) {
+    var pack = PH.Packs.get(lv.pack);
+    if (!pack) { console.warn('[puzzle-hall] 未知机制包：' + lv.pack); return; }
+    if (PH.currentPack && PH.currentPack.destroy) PH.currentPack.destroy();
+    PH.currentLevel = lv;
+    PH.currentPack = pack;
+    PH.won = false;
+    PH.Drag.reset();          // 清掉上一关的零件与判定钩子
+    /* 复位上一关可能留下的 UI 状态 */
+    var fd = PH.$('#btnFreeDone');
+    if (fd) { fd.style.display = 'none'; fd.classList.remove('pulse'); }
+    var po = PH.$('#packOpts');
+    if (po) po.style.display = 'none';
+    PH.Scene.reset();
+    var fx = PH.$('#fx'); if (fx) fx.innerHTML = '';
+    var title = PH.$('#buildTitle');
+    if (title) title.textContent = lv.title[PH.S.lang === 'en' ? 'en' : 'zh'];
+    pack.create(PH.context(lv));
+    PH.show('build');
+    PH.Idle.reset();          // 进入关卡后开始计空闲
+    PH.AudioSys.init();
+    /* 预载本关语音，避免首次播放时 readyState=0 造成的延迟 */
+    if (lv.voice && lv.voice.intro) PH.AudioSys.load(PH.voiceBase(PH.langFile('intro_' + PH.voiceId(lv.id))));
+    if (lv.voice && lv.voice.name) PH.AudioSys.load(PH.voiceBase(PH.langFile('name_' + PH.voiceId(lv.id))));
+    PH.VoiceSys.sayIntro(lv);
+  };
+  PH.context = function (lv) {
+    return {
+      level: lv,
+      scene: PH.Scene,
+      setProgress: PH.setProgress,
+      showHintText: PH.showHintText,
+      fxAt: PH.fxAt,
+      onWin: PH.onWin,
+      onDropFx: PH.fxAt,
+      sfx: {
+        click: function () { PH.AudioSys.click(); },
+        snap: function () { PH.AudioSys.snap(); },
+        hint: function () { PH.AudioSys.hint(); },
+        win: function () { PH.AudioSys.win(); }
+      },
+      voice: {
+        encourage: function () { PH.VoiceSys.encourage(); },
+        hint: function () { PH.VoiceSys.say('hint_voice'); }
+      },
+      speak: function (f) { PH.VoiceSys.say(f); },
+      onReset: function () { PH.playLevel(lv); }
+    };
+  };
+
+  /* ---------------- 通关 ---------------- */
+  PH.onWin = function () {
+    if (PH.won) return;
+    PH.won = true;
+    PH.Idle.clear();          // 通关后不再自动提示
+    var lv = PH.currentLevel;
+    PH.markCleared(lv.id);
+    PH.AudioSys.win();
+    PH.VoiceSys.sayWin(lv);
+    var box = PH.$('#rewardFx');
+    if (box) {
+      box.innerHTML = '';
+      for (var i = 0; i < 26; i++) {
+        var s = PH.el('span', 'cf ' + ['ribbon', 'star', 'heart'][i % 3]);
+        s.style.left = (6 + Math.random() * 88) + '%';
+        s.style.top = (8 + Math.random() * 70) + '%';
+        s.style.setProperty('--d', (4 + Math.random() * 3).toFixed(2) + 's');
+        s.style.setProperty('--delay', (Math.random() * 2).toFixed(2) + 's');
+        s.style.setProperty('--r', Math.floor(Math.random() * 360) + 'deg');
+        s.style.setProperty('--tx', (Math.random() * 50 - 25).toFixed(0) + 'px');
+        box.appendChild(s);
+      }
+    }
+    var st = PH.$('#rewardText');
+    if (st) st.innerHTML = PH.ICONS.star + '<span>' + PH.t().sticker(lv.title[PH.S.lang === 'en' ? 'en' : 'zh']) + '</span>';
+    var holder = PH.$('#rewardArt');
+    if (holder) {
+      var pack = PH.Packs.get(lv.pack);
+      holder.innerHTML = pack && pack.winPreview ? pack.winPreview(lv) : '';
+      holder.className = 'vehicle ' + (lv.anim || 'hop');
+    }
+    setTimeout(function () { PH.show('reward'); }, 700);
+  };
+
+  /* ---------------- 收藏页 ---------------- */
+  PH.renderCollection = function () {
+    var g = PH.$('#grid');
+    if (!g) return;
+    g.innerHTML = '';
+    var slots = [];
+    PH.Levels.list.forEach(function (lv) {
+      var group = PH.Groups.get(lv.group) || { theme: 'blue' };
+      var pack = PH.Packs.get(lv.pack);
+      var d = PH.el('div', 'slot ' + (PH.isCleared(lv.id) ? 'open' : 'locked') + ' ' + (group.theme || 'blue'));
+      if (PH.isCleared(lv.id)) {
+        d.innerHTML = (pack && pack.slotPreview ? pack.slotPreview(lv) : '') +
+          '<div class="name">' + lv.title[PH.S.lang === 'en' ? 'en' : 'zh'] + '</div>';
+      } else {
+        d.innerHTML = (pack && pack.slotSilhouette ? pack.slotSilhouette(lv) : '');
+      }
+      slots.push(d);
+      g.appendChild(d);
+    });
+    var cols = PH.Levels.list.length <= 6 ? 3 : 4;
+    g.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
+    var total = Math.max(6, Math.ceil(PH.Levels.list.length / cols) * cols);
+    for (var i = PH.Levels.list.length; i < total; i++) {
+      var e = PH.el('div', 'slot locked');
+      e.innerHTML = '<div class="empty">' + PH.ICONS.star + '<span>' + PH.t().comingSoon + '</span></div>';
+      g.appendChild(e);
+    }
+  };
+
+  /* ---------------- 静音 / 设置 / 语言 ---------------- */
+  PH.renderMute = function () {
+    ['muteHall', 'muteBuild', 'muteCollection', 'muteList'].forEach(function (id) {
+      var b = PH.$('#' + id);
+      if (!b) return;
+      b.classList.add('txt');
+      b.textContent = PH.S.muted ? PH.t().muted : PH.t().mute;
+      b.classList.toggle('en', PH.S.lang === 'en');
+    });
+    if (PH.S.muted && PH.VoiceSys) PH.VoiceSys.stop();
+  };
+  PH.renderSettings = function () {
+    PH.$$('#settingsModal input[data-set]').forEach(function (inp) { inp.checked = !!PH.S[inp.dataset.set]; });
+  };
+  PH.applyLang = function () {
+    var L = PH.t(), en = PH.S.lang === 'en';
+    document.documentElement.lang = en ? 'en' : 'zh-CN';
+    document.title = L.hallTitle;
+    var map = {
+      '#hallTitle': 'hallTitle', '#hallSub': 'hallSub', '#rewardTitle': 'rewardTitle',
+      '#colTitle': 'colTitle', '#setTitle': 'setTitle', '#setVoice': 'setVoice', '#setSfx': 'setSfx',
+      '#setAuto': 'setAuto', '#setFacts': 'setFacts', '#btnCloseSettings': 'ok',
+      '#btnCollection': 'collection', '#btnSettings': 'settings', '#btnHint': 'hint',
+      '#btnReset': 'reset', '#btnBackList': 'back', '#btnBack': 'back', '#btnAgain': 'again',
+      '#btnNext': 'next', '#btnHome2': 'homeBtn', '#btnHomeHall': 'homeBtn', '#btnFreeDone': 'freeDone'
+    };
+    Object.keys(map).forEach(function (sel) {
+      var n = PH.$(sel);
+      if (n) n.textContent = L[map[sel]];
+    });
+    var ic = {
+      '#btnCollection': PH.ICONS.book, '#btnSettings': PH.ICONS.gear, '#btnHint': PH.ICONS.speaker,
+      '#btnReset': PH.ICONS.reset, '#btnBackList': PH.ICONS.home, '#btnBack': PH.ICONS.home,
+      '#btnAgain': PH.ICONS.reset, '#btnNext': PH.ICONS.next, '#btnHome2': PH.ICONS.home,
+      '#btnHomeHall': PH.ICONS.home
+    };
+    Object.keys(ic).forEach(function (sel) {
+      var n = PH.$(sel);
+      if (n) n.innerHTML = ic[sel] + '<span>' + L[map[sel]] + '</span>';
+    });
+    PH.$$('[data-lang-btn]').forEach(function (n) {
+      n.textContent = L.langBtn;
+      n.classList.toggle('en', !en);
+    });
+    PH.showHintText(L.hintText, false);
+    if (current === 'hall') PH.renderHall();
+    if (current === 'list' && PH.currentGroup) PH.openGroup(PH.currentGroup.id);
+    if (current === 'collection') PH.renderCollection();
+    if (PH.currentLevel) {
+      var bt = PH.$('#buildTitle');
+      if (bt) bt.textContent = PH.currentLevel.title[en ? 'en' : 'zh'];
+      if (PH.currentPack && PH.currentPack.relabel) PH.currentPack.relabel();
+    }
+    PH.renderMute();
+  };
+  PH.toggleLang = function () {
+    PH.S.lang = PH.S.lang === 'en' ? 'zh' : 'en';
+    PH.saveS();
+    if (PH.VoiceSys) PH.VoiceSys.stop();
+    PH.applyLang();
+  };
+
+  /* ---------------- 事件绑定（由页面调用） ---------------- */
+  PH.bindShell = function () {
+    PH.bindPages();
+    PH.Scene.init();
+    var click = function (fn) { return function (e) { PH.AudioSys.init(); PH.AudioSys.click(); fn(e); }; };
+
+    PH.$$('[data-lang-btn]').forEach(function (n) { n.addEventListener('click', click(PH.toggleLang)); });
+    ['muteHall', 'muteBuild', 'muteCollection', 'muteList'].forEach(function (id) {
+      var n = PH.$('#' + id);
+      if (n) n.addEventListener('click', click(function () { PH.S.muted = !PH.S.muted; PH.saveS(); PH.renderMute(); }));
+    });
+    var sc = PH.$('#btnSettings');
+    if (sc) sc.addEventListener('click', click(function () { PH.renderSettings(); PH.$('#settingsModal').classList.add('show'); }));
+    var cs = PH.$('#btnCloseSettings');
+    if (cs) cs.addEventListener('click', click(function () { PH.$('#settingsModal').classList.remove('show'); }));
+    var sm = PH.$('#settingsModal');
+    if (sm) sm.addEventListener('click', function (e) { if (e.target === e.currentTarget) sm.classList.remove('show'); });
+    PH.$$('#settingsModal input[data-set]').forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        PH.S[inp.dataset.set] = inp.checked; PH.saveS(); PH.AudioSys.init(); PH.AudioSys.click();
+        if (inp.dataset.set === 'autoHint') PH.Idle.reset();
+      });
+    });
+    var bc = PH.$('#btnCollection');
+    if (bc) bc.addEventListener('click', click(function () { PH.renderCollection(); PH.show('collection'); }));
+    var bk = PH.$('#btnBack');
+    if (bk) bk.addEventListener('click', click(function () { PH.renderHall(); PH.show('hall'); }));
+    var bl = PH.$('#btnBackList');
+    if (bl) bl.addEventListener('click', click(function () { PH.renderHall(); PH.show('hall'); }));
+    var bh = PH.$('#btnHomeHall');
+    if (bh) bh.addEventListener('click', click(function () { PH.renderHall(); PH.show('hall'); }));
+    var bh2 = PH.$('#btnHome2');
+    if (bh2) bh2.addEventListener('click', click(function () { PH.renderHall(); PH.show('hall'); }));
+    var ba = PH.$('#btnAgain');
+    if (ba) ba.addEventListener('click', click(function () { if (PH.currentLevel) PH.playLevel(PH.currentLevel); }));
+    var bn = PH.$('#btnNext');
+    if (bn) bn.addEventListener('click', click(function () {
+      var lv = PH.currentLevel; if (!lv) return;
+      var list = PH.Levels.byGroup(lv.group);
+      var i = list.findIndex(function (x) { return x.id === lv.id; });
+      var nx = list[(i + 1) % list.length];
+      if (nx) PH.playLevel(nx);
+    }));
+    var bhint = PH.$('#btnHint');
+    if (bhint) bhint.addEventListener('click', click(function () {
+      if (PH.currentPack && PH.currentPack.hint) PH.currentPack.hint();
+      PH.Idle.reset();        // 手动提示后重新计空闲
+    }));
+    var br = PH.$('#btnReset');
+    if (br) br.addEventListener('click', click(function () { if (PH.currentLevel) PH.playLevel(PH.currentLevel); }));
+    var bf = PH.$('#btnFreeDone');
+    if (bf) bf.addEventListener('click', click(function () {
+      /* 自由创作：先存档作品，再通关（作品会出现在收藏册里） */
+      if (PH.currentPack && PH.currentPack.saveWork) PH.currentPack.saveWork();
+      if (PH.currentPack && PH.currentPack.onFinish) PH.currentPack.onFinish();
+      PH.onWin();
+    }));
+    var aw = PH.$('#audioWarn');
+    if (aw) aw.addEventListener('click', function () { PH.AudioSys.dismissWarn(); });
+    var cards = PH.$('#cards');
+    if (cards) cards.addEventListener('scroll', updateCardsMore, { passive: true });
+    var lc = PH.$('#listCards');
+    if (lc) lc.addEventListener('scroll', updateCardsMore, { passive: true });
+  };
+
+  /* ---------------- 初始化 ---------------- */
+  PH.init = function () {
+    PH.bindShell();
+    PH.applyLang();
+    PH.renderHall();
+    PH.renderMute();
+    if (PH.AudioSys) PH.AudioSys.init();
+    var h = (location.hash || '').replace('#', '');
+    if (h) {
+      var lv = PH.Levels.get(h);
+      if (lv) { PH.playLevel(lv); return; }
+      var g = PH.Groups.get(h);
+      if (g) { PH.openGroup(h); return; }
+      if (h === 'collection') { PH.renderCollection(); PH.show('collection'); }
+    }
+  };
+})();
+
+</script>
+<script>
+/* =====================================================================
+ * shared/audio.js —— 共享音频与语音管线
+ * 移植自 games/vehicle-puzzle/index.html 的 AudioSys / VoiceSys，
+ * 改动：
+ *   1. 音频目录改为可配置（<body data-audio-base="...">），不再写死 'audio/'
+ *   2. 语音按「文件名」寻址，不再依赖手写的 AUD 映射表；
+ *      文件名约定：<base>[_en].mp3，语言后缀由当前语言决定
+ *   3. 新增顺序播放（通关语 → 名称词条），支撑「通用语复用 + 名称按需生成」
+ * 保留：优先级（level 2 关卡级 / level 1 互动级）、seq 序列令牌、
+ *       onended 单属性赋值、预热、NotAllowedError 可见提示
+ * ===================================================================== */
+(function () {
+  'use strict';
+  var PH = window.PH = window.PH || {};
+
+  /* 公共音频（放在 shared/audio/，全部玩法共用） */
+  var PUBLIC_SFX = { click: 'sound_click.mp3', snap: 'sound_attach.mp3', hint: 'sound_hint.mp3', win: 'sound_complete.mp3' };
+  /* 鼓励语：只存基本名，语言后缀由 PH.langFile 统一追加 */
+  var ENCOURAGE = ['encourage_01', 'encourage_02', 'encourage_03', 'encourage_04', 'encourage_05', 'encourage_06'];
+
+  function base() {
+    var b = document.body && document.body.getAttribute('data-audio-base');
+    return b || 'shared/audio/';
+  }
+  /* 语言后缀：中文 xxx.mp3，英文 xxx_en.mp3（音效无语言，不加后缀） */
+  PH.langFile = function (name) {
+    if (!name) return '';
+    if (/\.mp3$/i.test(name)) name = name.replace(/\.mp3$/i, '');
+    return name + (PH.S.lang === 'en' ? '_en' : '') + '.mp3';
+  };
+  PH.voiceBase = function (name) {
+    var b = document.body && document.body.getAttribute('data-voice-base');
+    return (b || base()) + name;
+  };
+  PH.audioBase = function (name) { return base() + name; };
+  /* 关卡 id → 语音文件基本名（统一用下划线，避免文件名里出现连字符） */
+  PH.voiceId = function (id) { return String(id || '').replace(/-/g, '_'); };
+
+  /* ---------------- 音效 ---------------- */
+  PH.AudioSys = {
+    cache: {}, failed: {}, warned: false, warmed: false,
+    /* path 是「相对页面」的完整路径，例如 'shared/audio/sound_click.mp3' */
+    load: function (path) {
+      if (!path) return null;
+      if (!this.cache[path]) {
+        var a;
+        try { a = new Audio(path); } catch (e) { return null; }
+        a.preload = 'auto';
+        var self = this;
+        a.addEventListener('error', function () { PH.AudioSys.fail(path); }, { once: true });
+        this.cache[path] = a;
+        a.load();
+      }
+      return this.cache[path];
+    },
+    play: function (path, vol) {
+      if (!PH.S.sfx || PH.S.muted) return;
+      var a = this.load(path);
+      if (!a) return;
+      a.volume = vol == null ? 0.6 : vol;
+      try { if (a.readyState > 0) a.currentTime = 0; } catch (e) {}
+      try {
+        var pr = a.play();
+        if (pr && pr.catch) pr.catch(function (e) { PH.AudioSys.report(path, e); });
+      } catch (e) { PH.AudioSys.report(path, e); }
+    },
+    click: function () { this.play(base() + PUBLIC_SFX.click, 0.35); },
+    snap: function () { this.play(base() + PUBLIC_SFX.snap, 0.6); },
+    hint: function () { this.play(base() + PUBLIC_SFX.hint, 0.45); },
+    win: function () { this.play(base() + PUBLIC_SFX.win, 0.65); },
+    /* 预热：先把公共音效与鼓励语加载好，避免首次播放 readyState=0 的延迟与竞态 */
+    init: function () {
+      if (this.warmed) return;
+      this.warmed = true;
+      Object.keys(PUBLIC_SFX).forEach(function (k) { PH.AudioSys.load(base() + PUBLIC_SFX[k]); });
+      ENCOURAGE.forEach(function (f) {
+        PH.AudioSys.load(base() + f + '.mp3');
+        PH.AudioSys.load(base() + f + '_en.mp3');
+      });
+      this.load(base() + PH.langFile('hint_voice'));
+      this.load(base() + PH.langFile('pass_generic'));
+    },
+    fail: function (path) {
+      var a = this.cache[path];
+      this.failed[path] = (a && a.error && a.error.code) || 'load';
+      console.warn('[拼拼乐·音频] 加载失败 ' + path + '  errorCode=' + this.failed[path]);
+      var tried = Object.keys(this.cache);
+      if (tried.length && tried.every(function (f) { return PH.AudioSys.failed[f]; })) this.warnEnv();
+    },
+    report: function (file, e) {
+      var name = e && e.name;
+      console.warn('[拼拼乐·音频] 播放被拒绝 ' + file + '：' + name);
+      if (name === 'NotAllowedError' && !this.warned) {
+        var el = document.getElementById('audioWarn');
+        if (el && !el.classList.contains('show')) {
+          el.textContent = PH.t().audioWarnTap;
+          el.classList.add('show');
+        }
+      }
+    },
+    warnEnv: function () {
+      if (this.warned) return;
+      this.warned = true;
+      var el = document.getElementById('audioWarn');
+      if (el) { el.textContent = PH.t().audioWarnEnv; el.classList.add('show'); }
+      console.warn('[拼拼乐·音频] 当前环境取不到音频目录（页面地址 ' + location.href + '）。若页面被预览面板以 srcDoc 渲染，相对路径会失效；请改用浏览器直接打开，或通过 http 地址访问。');
+    },
+    dismissWarn: function () { var el = document.getElementById('audioWarn'); if (el) el.classList.remove('show'); }
+  };
+
+  /* ---------------- 语音调度 ----------------
+   * level 2 = 关卡级（入场 / 通关 / 科普）：可打断互动级
+   * level 1 = 互动级（吸附鼓励）：绝不打断关卡级，互动级之间也互不打断（不积压）
+   * seq     = 播放序列令牌，stop() 或开启新序列时自增，令所有过期的 ended 回调失效
+   */
+  PH.VoiceSys = {
+    lastKey: -1, cur: null, level: 0, seq: 0,
+    /* 公共语音放在 shared/audio/（全部玩法共用）；关卡语音放在各游戏自己的 audio/ */
+    isPublicVoice: function (base) {
+      return /^encourage_\d+$/.test(base) ||
+             base === 'hint_voice' ||
+             base === 'pass_generic';
+    },
+    /* 说一句话：file 为「不含扩展名」的基本名，语言后缀由 PH.langFile 统一追加 */
+    say: function (file, queue, level) {
+      if (!PH.S.voice || PH.S.muted || !file) return;
+      var baseName = file.replace(/\.mp3$/i, '');
+      var name = PH.langFile(baseName);
+      var path = this.isPublicVoice(baseName) ? base() + name : PH.voiceBase(name);
+      var a = PH.AudioSys.load(path);
+      if (!a) return;
+      var pri = level == null ? 2 : level;
+      if (queue && this.cur && !this.cur.paused && this.level >= 2) {
+        var mySeq = this.seq;
+        this.cur.onended = function () {
+          if (mySeq !== PH.VoiceSys.seq || !PH.S.voice || PH.S.muted) return;
+          PH.VoiceSys._start(a, pri);
+        };
+        return;
+      }
+      if (this.cur && !this.cur.paused) {
+        if (pri < this.level) return;
+        if (pri === 1 && this.level === 1) return;
+      }
+      this.seq++;
+      this._start(a, pri);
+    },
+    /* 顺序播放一串话：files = ['pass_generic', 'name_xxx'] */
+    saySeq: function (files, level) {
+      var self = this, list = (files || []).filter(Boolean);
+      if (!list.length) return;
+      var pri = level == null ? 2 : level;
+      var go = function (i) {
+        if (i >= list.length) return;
+        self.say(list[i], false, pri);
+        if (i + 1 < list.length) {
+          var mySeq = self.seq;
+          var cur = self.cur;
+          if (cur) {
+            cur.onended = function () {
+              if (mySeq !== PH.VoiceSys.seq) return;
+              go(i + 1);
+            };
+          } else {
+            setTimeout(function () { go(i + 1); }, 400);
+          }
+        }
+      };
+      go(0);
+    },
+    _start: function (a, pri) {
+      this._stopCur();
+      var mySeq = this.seq;
+      var file = a.src.split('/').pop();
+      try { if (a.readyState > 0) a.currentTime = 0; } catch (e) {}
+      a.volume = 1;
+      a.onended = function () {
+        if (mySeq !== PH.VoiceSys.seq) return;
+        a.onended = null;
+        if (PH.VoiceSys.cur === a) { PH.VoiceSys.cur = null; PH.VoiceSys.level = 0; }
+      };
+      try {
+        var pr = a.play();
+        if (pr && pr.catch) pr.catch(function (e) { PH.AudioSys.report(file, e); });
+      } catch (e) { PH.AudioSys.report(file, e); }
+      this.cur = a;
+      this.level = pri;
+    },
+    _stopCur: function () {
+      var c = this.cur;
+      if (c) { try { c.onended = null; c.pause(); c.currentTime = 0; } catch (e) {} }
+      this.cur = null; this.level = 0;
+    },
+    stop: function () { this.seq++; this._stopCur(); },
+    /* 互动级：随机鼓励语，不打断关卡级 */
+    encourage: function () {
+      if (!PH.S.voice || PH.S.muted) return;
+      var i = Math.floor(Math.random() * ENCOURAGE.length);
+      if (ENCOURAGE.length > 1 && i === this.lastKey) i = (i + 1) % ENCOURAGE.length;
+      this.lastKey = i;
+      this.say(ENCOURAGE[i] + '.mp3', false, 1);
+    },
+    /* 入场科普：intro_<levelId>，缺失时静默；
+       受设置里的「科普小知识」开关（PH.S.facts）控制 */
+    sayIntro: function (lv) {
+      if (!PH.S.facts) return;
+      if (!lv || !lv.voice || !lv.voice.intro) return;
+      this.say('intro_' + PH.voiceId(lv.id), false, 2);
+    },
+    /* 通关：通用通关语 + 名称词条（A+B 方案） */
+    sayWin: function (lv) {
+      if (!lv) return;
+      if (lv.voice === false) return;
+      var seq = ['pass_generic'];
+      if (lv.voice && lv.voice.name) seq.push('name_' + PH.voiceId(lv.id));
+      this.saySeq(seq, 2);
+    }
+  };
+})();
+
+</script>
+<script>
+/* =====================================================================
+ * shared/parts.js —— 参数化零件生成器
+ * 目的：新增内容不再手写 SVG，保证画风自动统一（奶油马卡龙 + 粗线条圆角）
+ * 用法：PH.Parts.<形状>(PH.Parts.theme.<配色>, ...) 返回 SVG 片段字符串
+ * 坐标约定：图形以「自身中心为原点」绘制（bbox 中心≈0,0），
+ *           需要放到画布某处时用 PH.Drag.makePart({home:{x,y}}) 定位。
+ * ===================================================================== */
+(function () {
+  'use strict';
+  var PH = window.PH = window.PH || {};
+
+  /* ---------------- 配色主题 ---------------- */
+  PH.Parts = {
+    theme: {
+      blue:   { fill: '#8FCBEE', fill2: '#D9F0FC', line: '#2F7FBF', accent: '#FFD34D' },
+      green:  { fill: '#A8D98A', fill2: '#E4F6DA', line: '#5EA24B', accent: '#FF9A6C' },
+      pink:   { fill: '#FFB3C7', fill2: '#FFE1EA', line: '#E0708C', accent: '#FFE08A' },
+      orange: { fill: '#FFCB8E', fill2: '#FFEBD2', line: '#D98A3C', accent: '#8FCBEE' },
+      purple: { fill: '#C4B0EE', fill2: '#EDE6FB', line: '#7C63C4', accent: '#FFD34D' },
+      yellow: { fill: '#FFD978', fill2: '#FFF1CE', line: '#E0A92F', accent: '#8FCBEE' },
+      red:    { fill: '#FF9E9E', fill2: '#FFDCDC', line: '#D96A6A', accent: '#FFE08A' },
+      cyan:   { fill: '#8FE3E0', fill2: '#D6F6F4', line: '#3FA8A4', accent: '#FFD978' },
+      gray:   { fill: '#D7D2C8', fill2: '#F0EDE6', line: '#9C9486', accent: '#FFD34D' }
+    },
+    /* 通用描边宽度 */
+    sw: 4.5,
+
+    /* ---------------- 基础图元 ---------------- */
+    circle: function (cx, cy, r, fill, stroke, sw) {
+      return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (sw || PH.Parts.sw) + '"/>';
+    },
+    ellipse: function (cx, cy, rx, ry, fill, stroke, sw) {
+      return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (sw || PH.Parts.sw) + '"/>';
+    },
+    rect: function (x, y, w, h, r, fill, stroke, sw) {
+      return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + r + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (sw || PH.Parts.sw) + '"/>';
+    },
+    path: function (d, fill, stroke, sw) {
+      return '<path d="' + d + '" fill="' + (fill || 'none') + '" stroke="' + (stroke || 'none') + '" stroke-width="' + (sw || PH.Parts.sw) + '" stroke-linejoin="round" stroke-linecap="round"/>';
+    },
+    poly: function (pts, fill, stroke, sw) {
+      return '<polygon points="' + pts + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (sw || PH.Parts.sw) + '" stroke-linejoin="round"/>';
+    },
+    g: function (inner) { return '<g>' + inner + '</g>'; },
+
+    /* 五角星 */
+    star: function (cx, cy, r, fill, stroke, sw) {
+      var pts = [], i, a, rr;
+      for (i = 0; i < 10; i++) {
+        a = -Math.PI / 2 + i * Math.PI / 5;
+        rr = i % 2 === 0 ? r : r * 0.45;
+        pts.push((cx + Math.cos(a) * rr).toFixed(1) + ',' + (cy + Math.sin(a) * rr).toFixed(1));
+      }
+      return PH.Parts.poly(pts.join(' '), fill, stroke, sw);
+    },
+    /* 爱心 */
+    heart: function (cx, cy, s, fill, stroke, sw) {
+      var d = 'M ' + cx + ',' + (cy + s * 0.75) +
+        ' C ' + (cx - s * 1.2) + ',' + (cy - s * 0.25) + ' ' + (cx - s * 0.55) + ',' + (cy - s * 1.05) + ' ' + cx + ',' + (cy - s * 0.35) +
+        ' C ' + (cx + s * 0.55) + ',' + (cy - s * 1.05) + ' ' + (cx + s * 1.2) + ',' + (cy - s * 0.25) + ' ' + cx + ',' + (cy + s * 0.75) + ' Z';
+      return PH.Parts.path(d, fill, stroke, sw);
+    },
+    /* 云朵 */
+    cloud: function (cx, cy, s, fill, stroke, sw) {
+      var d = 'M ' + (cx - s) + ',' + (cy + s * 0.35) +
+        ' a ' + (s * 0.55) + ',' + (s * 0.55) + ' 0 0 1 0.1,' + (-s * 0.95) +
+        ' a ' + (s * 0.62) + ',' + (s * 0.62) + ' 0 0 1 ' + (s * 1.1) + ',' + (s * 0.12) +
+        ' a ' + (s * 0.5) + ',' + (s * 0.5) + ' 0 0 1 ' + (s * 0.35) + ',' + (s * 0.72) + ' Z';
+      return PH.Parts.path(d, fill, stroke, sw);
+    },
+    /* 叶子（可旋转） */
+    leaf: function (cx, cy, len, wid, rot, fill, stroke, sw) {
+      var d = 'M 0,0 C ' + (len * 0.35) + ',' + (-wid * 0.7) + ' ' + (len * 0.8) + ',' + (-wid * 0.6) + ' ' + len + ',0' +
+        ' C ' + (len * 0.8) + ',' + (wid * 0.6) + ' ' + (len * 0.35) + ',' + (wid * 0.7) + ' 0,0 Z';
+      return '<g transform="translate(' + cx + ' ' + cy + ') rotate(' + rot + ')">' + PH.Parts.path(d, fill, stroke, sw) + '</g>';
+    },
+    /* 花 */
+    flower: function (cx, cy, r, fill, stroke, sw) {
+      var out = '', i;
+      for (i = 0; i < 5; i++) {
+        out += PH.Parts.ellipse(cx + Math.cos(-Math.PI / 2 + i * 2 * Math.PI / 5) * r * 0.62,
+          cy + Math.sin(-Math.PI / 2 + i * 2 * Math.PI / 5) * r * 0.62, r * 0.42, r * 0.42, fill, stroke, sw);
+      }
+      return out + PH.Parts.circle(cx, cy, r * 0.36, '#FFD978', stroke, sw);
+    },
+    /* 眼睛（白底 + 瞳孔 + 高光） */
+    eye: function (cx, cy, r, stroke) {
+      return PH.Parts.circle(cx, cy, r, '#fff', stroke, 3.5) +
+        PH.Parts.circle(cx + r * 0.12, cy + r * 0.1, r * 0.48, '#3A3F47', null, 0) +
+        PH.Parts.circle(cx + r * 0.3, cy - r * 0.22, r * 0.16, '#fff', null, 0);
+    },
+    /* 微笑弧线 */
+    smile: function (cx, cy, r, stroke, sw) {
+      return '<path d="M ' + (cx - r) + ',' + cy + ' Q ' + cx + ',' + (cy + r * 1.2) + ' ' + (cx + r) + ',' + cy + '" fill="none" stroke="' + stroke + '" stroke-width="' + (sw || 4) + '" stroke-linecap="round"/>';
+    },
+    /* 腮红 */
+    blush: function (cx, cy, r, fill) {
+      return PH.Parts.ellipse(cx, cy, r, r * 0.65, fill, null, 0);
+    },
+
+    /* ---------------- 管道（连通机制） ---------------- */
+    /* dirs: 'N','S','E','W' 的组合；size 为单元格边长
+       填充用实色 T.fill：浅色填充在白底上几乎看不见，幼儿会以为格子里没有东西
+       统一加 .pipe-body 类，连通后由 CSS 切换成绿色 */
+    pipe: function (T, dirs, size, fill, stroke) {
+      var h = size / 2, w = size * 0.22;
+      fill = fill || T.fill; stroke = stroke || T.line;
+      var out = '';
+      var rect = function (x, y, ww, hh) {
+        return '<rect class="pipe-body" x="' + x + '" y="' + y + '" width="' + ww + '" height="' + hh + '" rx="' + (w * 0.45) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="4"/>';
+      };
+      if (dirs.indexOf('N') >= 0) out += rect(-w, -h, w * 2, h);
+      if (dirs.indexOf('S') >= 0) out += rect(-w, 0, w * 2, h);
+      if (dirs.indexOf('W') >= 0) out += rect(-h, -w, h, w * 2);
+      if (dirs.indexOf('E') >= 0) out += rect(0, -w, h, w * 2);
+      out += '<circle class="pipe-body" cx="0" cy="0" r="' + (w * 1.15) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="4"/>';
+      return out;
+    },
+    pipeSource: function (T, size) {
+      return PH.Parts.g(PH.Parts.rect(-size * 0.32, -size * 0.32, size * 0.64, size * 0.64, size * 0.18, T.fill, T.line, 4) +
+        PH.Parts.pipe(T, 'E', size));
+    },
+    pipeTarget: function (T, size) {
+      return PH.Parts.g(PH.Parts.circle(0, 0, size * 0.34, T.accent, T.line, 4) +
+        PH.Parts.pipe(T, 'W', size));
+    },
+
+    /* 电线（电路变体）：比管道细，颜色更暖，一眼能和管道区分 */
+    wire: function (T, dirs, size, fill, stroke) {
+      var h = size / 2, w = size * 0.13;
+      fill = fill || '#FFD34D'; stroke = stroke || '#C99A2E';
+      var out = '';
+      var seg = function (x, y, ww, hh) {
+        return '<rect class="wire-body" x="' + x + '" y="' + y + '" width="' + ww + '" height="' + hh + '" rx="' + (w * 0.6) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="3.5"/>';
+      };
+      if (dirs.indexOf('N') >= 0) out += seg(-w, -h, w * 2, h);
+      if (dirs.indexOf('S') >= 0) out += seg(-w, 0, w * 2, h);
+      if (dirs.indexOf('W') >= 0) out += seg(-h, -w, h, w * 2);
+      if (dirs.indexOf('E') >= 0) out += seg(0, -w, h, w * 2);
+      out += '<circle class="wire-body" cx="0" cy="0" r="' + (w * 1.2) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="3.5"/>';
+      return out;
+    },
+
+    /* ---------------- 机械传动（齿轮） ---------------- */
+    /* 齿轮：teeth 个齿，中心有轴孔 */
+    gear: function (T, r, teeth, fill, stroke) {
+      fill = fill || T.fill; stroke = stroke || T.line;
+      var out = '<circle cx="0" cy="0" r="' + r + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="4"/>';
+      var i, a;
+      for (i = 0; i < teeth; i++) {
+        a = -Math.PI / 2 + i * 2 * Math.PI / teeth;
+        var tx = Math.cos(a) * (r + 7), ty = Math.sin(a) * (r + 7);
+        out += '<circle cx="' + tx.toFixed(1) + '" cy="' + ty.toFixed(1) + '" r="8" fill="' + fill + '" stroke="' + stroke + '" stroke-width="3.5"/>';
+      }
+      out += '<circle cx="0" cy="0" r="' + (r * 0.34) + '" fill="#FFF6E8" stroke="' + stroke + '" stroke-width="4"/>';
+      out += '<circle cx="0" cy="0" r="' + (r * 0.14) + '" fill="' + stroke + '"/>';
+      /* 辐条：转起来时能看出在转 */
+      for (i = 0; i < 4; i++) {
+        a = i * Math.PI / 4;
+        out += '<path d="M 0,0 L ' + (Math.cos(a) * r * 0.72).toFixed(1) + ',' + (Math.sin(a) * r * 0.72).toFixed(1) +
+          '" stroke="' + stroke + '" stroke-width="5" stroke-linecap="round" opacity=".55"/>';
+      }
+      return out;
+    },
+    /* 电机（动力源） */
+    motor: function (T, r) {
+      return '<circle cx="0" cy="0" r="' + r + '" fill="#FFF6E8" stroke="' + T.line + '" stroke-width="4"/>' +
+        '<path d="M ' + (-r * 0.5) + ',' + (r * 0.5) + ' L 0,' + (-r * 0.5) + ' L ' + (r * 0.5) + ',' + (r * 0.5) + ' Z" fill="' + T.accent + '" stroke="' + T.line + '" stroke-width="3.5" stroke-linejoin="round"/>';
+    },
+    /* 灯泡（接通了会亮） */
+    bulb: function (T, r) {
+      return '<circle cx="0" cy="0" r="' + r + '" fill="#FFF6C8" stroke="' + T.line + '" stroke-width="4"/>' +
+        '<path d="M ' + (-r * 0.34) + ',' + (r * 0.7) + ' L ' + (r * 0.34) + ',' + (r * 0.7) + '" stroke="' + T.line + '" stroke-width="5" stroke-linecap="round"/>' +
+        '<path d="M ' + (-r * 0.3) + ',' + (r * 0.95) + ' L ' + (r * 0.3) + ',' + (r * 0.95) + '" stroke="' + T.line + '" stroke-width="5" stroke-linecap="round"/>';
+    },
+    /* 电池 */
+    battery: function (T, r) {
+      return '<rect x="' + (-r * 0.7) + '" y="' + (-r) + '" width="' + (r * 1.4) + '" height="' + (r * 2) + '" rx="8" fill="' + T.fill + '" stroke="' + T.line + '" stroke-width="4"/>' +
+        '<rect x="' + (-r * 0.3) + '" y="' + (-r * 1.2) + '" width="' + (r * 0.6) + '" height="' + (r * 0.25) + '" rx="4" fill="' + T.line + '"/>' +
+        '<text x="0" y="' + (r * 0.35) + '" text-anchor="middle" font-size="' + (r * 0.9) + '" font-weight="700" fill="#fff">' + '+' + '</text>';
+    },
+
+    /* ---------------- 剪影（把任意图形渲染成影子） ----------------
+     * 不改写源 SVG 属性（易碎），改用 CSS 覆盖：.sil * { fill/stroke: 统一色 }
+     * 详见 shared/base.css 的 .sil 规则 */
+    silhouette: function (svg) {
+      return '<g class="sil">' + svg + '</g>';
+    }
+  };
+})();
+
+</script>
+<script>
+/* =====================================================================
+ * shared/art.js —— 共享图形库（用 parts.js 的图元拼装，保证画风统一）
+ * 每个图形函数返回：
+ *   { base: 底座SVG, parts: [{id,name,art}] }
+ *   snap 类关卡的 parts.art 采用「坐标即最终位置」约定（与 vehicle-puzzle 一致）
+ *   其余关卡的 parts.art 以自身中心为原点，由机制包定位
+ * ===================================================================== */
+(function () {
+  'use strict';
+  var PH = window.PH = window.PH || {};
+  var P = PH.Parts;
+
+  /* ================= 小鲸鱼（snap 关卡：拼装对象） ================= */
+  function whale(T) {
+    var base =
+      P.ellipse(520, 300, 210, 112, T.fill, T.line) +
+      P.ellipse(496, 342, 158, 68, T.fill2, null, 0) +
+      P.path('M 352,292 Q 316,306 300,290', null, T.line, 4) +
+      P.blush(372, 300, 22, '#FFB3C7') +
+      P.blush(430, 300, 22, '#FFB3C7');
+    var parts = [
+      {
+        id: 'tail', name: '尾巴',
+        art: P.path('M 716,214 Q 806,246 790,300 Q 806,354 716,386 Q 762,300 716,214 Z', T.fill, T.line)
+      },
+      {
+        id: 'fin', name: '鱼鳍',
+        art: P.path('M 462,388 Q 520,452 578,388 Q 520,414 462,388 Z', T.fill2, T.line)
+      },
+      {
+        id: 'spout', name: '喷水孔',
+        /* 整组喷水图形要完整落在画面内：y 取 150~250，避免被舞台顶部裁切 */
+        art: P.path('M 404,246 Q 392,206 376,186', null, T.line, 5) +
+             P.circle(370, 176, 11, T.fill2, T.line, 3.5) +
+             P.circle(400, 162, 8, T.fill2, T.line, 3.5) +
+             P.circle(432, 174, 6, T.fill2, T.line, 3)
+      },
+      {
+        id: 'eye', name: '眼睛',
+        art: P.eye(382, 256, 20, T.line)
+      }
+    ];
+    return { base: base, parts: parts };
+  }
+
+  /* ================= 分类投放用的物品 ================= */
+  function apple(T) {
+    return P.circle(0, 8, 54, T.fill, T.line) +
+      P.path('M 0,-42 Q 6,-64 24,-70', null, '#8A5A2B', 6) +
+      P.leaf(20, -54, 44, 22, -24, T.fill2, T.line, 3.5);
+  }
+  function banana(T) {
+    return P.path('M -58,-34 Q 4,66 62,10 Q 20,40 -42,-22 Z', T.fill, T.line) +
+      P.path('M -44,-26 Q 8,50 54,8', null, '#D98A3C', 3);
+  }
+  function catArt(T) {
+    return P.path('M -48,-18 L -52,-64 L -18,-40 Z', T.fill, T.line) +
+      P.path('M 48,-18 L 52,-64 L 18,-40 Z', T.fill, T.line) +
+      P.circle(0, 0, 52, T.fill, T.line) +
+      P.eye(-20, -4, 13, T.line) + P.eye(20, -4, 13, T.line) +
+      P.path('M -7,14 L 7,14 L 0,23 Z', '#FF9A9A', T.line, 3) +
+      P.path('M 0,23 Q -8,36 -20,32 M 0,23 Q 8,36 20,32', null, T.line, 3) +
+      P.path('M -46,12 L -76,6 M -46,20 L -74,24 M 46,12 L 76,6 M 46,20 L 74,24', null, T.line, 3);
+  }
+  function fishArt(T) {
+    return P.path('M 44,0 L 78,-30 L 78,30 Z', T.fill2, T.line) +
+      P.ellipse(-6, 0, 54, 36, T.fill, T.line) +
+      P.circle(-34, -8, 10, '#fff', T.line, 3) +
+      P.circle(-31, -8, 5, '#3A3F47', null, 0) +
+      P.path('M -6,-30 Q 4,-52 18,-32', null, T.line, 3.5);
+  }
+  function miniCar(T) {
+    return P.rect(-62, -14, 124, 44, 16, T.fill, T.line) +
+      P.path('M -34,-14 L -18,-42 L 26,-42 L 44,-14 Z', T.fill2, T.line) +
+      P.circle(-30, 30, 16, '#3A3F47', '#22262B', 4) +
+      P.circle(30, 30, 16, '#3A3F47', '#22262B', 4) +
+      P.circle(-30, 30, 7, '#e9ecf0', null, 0) +
+      P.circle(30, 30, 7, '#e9ecf0', null, 0);
+  }
+  function busArt(T) {
+    return P.rect(-72, -46, 144, 86, 16, T.fill, T.line) +
+      P.rect(-56, -34, 40, 30, 8, T.fill2, T.line, 3.5) +
+      P.rect(-4, -34, 40, 30, 8, T.fill2, T.line, 3.5) +
+      P.circle(-34, 40, 15, '#3A3F47', '#22262B', 4) +
+      P.circle(34, 40, 15, '#3A3F47', '#22262B', 4) +
+      P.circle(-34, 40, 6, '#e9ecf0', null, 0) +
+      P.circle(34, 40, 6, '#e9ecf0', null, 0);
+  }
+  function toyStar(T) {
+    return P.star(0, 0, 58, T.fill, T.line);
+  }
+  function duckArt(T) {
+    return P.ellipse(0, 12, 56, 38, T.fill, T.line) +
+      P.circle(24, -32, 32, T.fill, T.line) +
+      P.path('M 50,-34 L 84,-24 L 50,-14 Z', T.accent, T.line, 3.5) +
+      P.circle(32, -40, 8, '#3A3F47', null, 0);
+  }
+
+  /* ================= 自由拼贴用的背景块 ================= */
+  function sunArt(T) {
+    var out = '', i;
+    for (i = 0; i < 8; i++) {
+      var a = i * Math.PI / 4;
+      out += P.path('M ' + Math.cos(a) * 56 + ',' + Math.sin(a) * 56 + ' L ' + Math.cos(a) * 82 + ',' + Math.sin(a) * 82,
+        null, T.line, 8);
+    }
+    return out + P.circle(0, 0, 54, T.fill, T.line) + P.circle(-16, -14, 9, '#fff', null, 0);
+  }
+  function cloudArt(T) {
+    return P.cloud(0, 0, 62, T.fill, T.line);
+  }
+  function treeArt(T) {
+    return P.rect(-12, 10, 24, 56, 8, '#A9744A', '#7C5236', 4) +
+      P.circle(0, -26, 52, T.fill, T.line) +
+      P.circle(-38, -4, 34, T.fill, T.line) +
+      P.circle(38, -4, 34, T.fill, T.line);
+  }
+  function houseArt(T) {
+    return P.path('M -56,-6 L 0,-58 L 56,-6 Z', T.accent, T.line) +
+      P.rect(-44, -6, 88, 68, 10, T.fill, T.line) +
+      P.rect(-14, 22, 28, 40, 8, '#A9744A', T.line, 3.5) +
+      P.circle(6, 42, 4, '#fff', null, 0);
+  }
+  function flowerArt(T) {
+    return P.path('M 0,10 L 0,64', null, '#5EA24B', 6) +
+      P.leaf(-22, 38, 34, 15, 30, '#8FCB8A', '#5EA24B', 3) +
+      P.flower(0, -14, 40, T.fill, T.line);
+  }
+  function rainbowArt(T) {
+    var out = '', cols = ['#FF8A8A', '#FFB36B', '#FFD978', '#8FD8A0', '#8FCBEE'], i;
+    for (i = 0; i < cols.length; i++) {
+      out += '<path d="M ' + (-70 + i * 13) + ',30 A ' + (70 - i * 13) + ',' + (70 - i * 13) + ' 0 0 1 ' + (70 - i * 13) + ',30" fill="none" stroke="' + cols[i] + '" stroke-width="13" stroke-linecap="round"/>';
+    }
+    return out;
+  }
+
+  /* ================= 影子配对用的角色 ================= */
+  function dogArt(T) {
+    return P.ellipse(-46, -8, 22, 40, T.fill2, T.line) +
+      P.ellipse(46, -8, 22, 40, T.fill2, T.line) +
+      P.circle(0, 0, 52, T.fill, T.line) +
+      P.eye(-20, -6, 13, T.line) + P.eye(20, -6, 13, T.line) +
+      P.ellipse(0, 26, 20, 15, '#F2C9A0', T.line, 3.5) +
+      P.path('M 0,16 Q -6,22 0,22 Q 6,22 0,16', null, T.line, 3);
+  }
+
+  /* ================= 规律补全用的物品与几何形 ================= */
+  function ball(T) {
+    return P.circle(0, 0, 52, T.fill, T.line) +
+      P.path('M -52,0 A 52 52 0 0 1 52,0', null, '#FF8A8A', 15) +
+      P.path('M 0,-52 A 52 52 0 0 1 0,52', null, '#FFE08A', 15) +
+      P.circle(-20, -20, 11, '#fff', null, 0);
+  }
+  function berry(T) {
+    var out = P.path('M 0,54 C -46,20 -44,-34 0,-34 C 44,-34 46,20 0,54 Z', T.fill, T.line), i;
+    for (i = 0; i < 6; i++) {
+      out += P.circle(-22 + (i % 3) * 22, -14 + Math.floor(i / 3) * 20, 4, '#FFF0A8', null, 0);
+    }
+    return out + P.path('M 0,-34 L -20,-54 L 0,-45 L 20,-54 Z', '#5EA24B', T.line, 3.5);
+  }
+  function lemon(T) {
+    return P.ellipse(0, 0, 54, 40, T.fill, T.line) +
+      P.path('M -54,0 L -72,-16 M 54,0 L 72,16', null, T.line, 5) +
+      P.circle(-18, -12, 9, '#fff7c9', null, 0);
+  }
+  function bone(T) {
+    return P.rect(-32, -11, 64, 22, 11, '#FFF6E8', T.line, 4) +
+      P.circle(-36, -15, 15, '#FFF6E8', T.line, 4) +
+      P.circle(-36, 15, 15, '#FFF6E8', T.line, 4) +
+      P.circle(36, -15, 15, '#FFF6E8', T.line, 4) +
+      P.circle(36, 15, 15, '#FFF6E8', T.line, 4);
+  }
+  function dotShape(T) {
+    return P.circle(0, 0, 42, T.fill, T.line);
+  }
+  function squareShape(T) {
+    return P.rect(-40, -40, 80, 80, 14, T.fill, T.line);
+  }
+  function heartShape(T) {
+    return P.heart(0, 0, 46, T.fill, T.line);
+  }
+
+  /* ================= 我的身体（snap 关卡：认识身体结构） ================= */
+  function bodyPerson(T) {
+    var base =
+      P.rect(450, 240, 180, 170, 36, T.fill, T.line) +
+      P.path('M 462,268 Q 540,304 618,268', null, T.line, 3.5) +
+      P.circle(540, 330, 12, T.fill2, T.line, 3);
+    var parts = [
+      {
+        id: 'head', name: '头',
+        art: P.circle(540, 145, 72, T.fill, T.line) +
+             P.eye(512, 132, 15, T.line) + P.eye(568, 132, 15, T.line) +
+             P.smile(540, 166, 21, T.line, 5) +
+             P.blush(496, 162, 13, '#FFB3C7') + P.blush(584, 162, 13, '#FFB3C7')
+      },
+      { id: 'handL', name: '左手', art: P.circle(392, 300, 42, T.fill2, T.line) },
+      { id: 'handR', name: '右手', art: P.circle(688, 300, 42, T.fill2, T.line) },
+      { id: 'footL', name: '左脚', art: P.ellipse(484, 452, 36, 44, T.fill2, T.line) },
+      { id: 'footR', name: '右脚', art: P.ellipse(596, 452, 36, 44, T.fill2, T.line) }
+    ];
+    return { base: base, parts: parts };
+  }
+
+  /* ================= 情绪表情 ================= */
+  function faceHappy(T) {
+    return P.circle(0, 0, 62, T.fill, T.line) +
+      P.path('M -36,-6 Q -22,-28 -8,-6', null, T.line, 6) +
+      P.path('M 8,-6 Q 22,-28 36,-6', null, T.line, 6) +
+      P.path('M -28,12 Q 0,44 28,12', null, T.line, 6) +
+      P.blush(-40, 12, 15, '#FF9EA9') + P.blush(40, 12, 15, '#FF9EA9');
+  }
+  function faceSad(T) {
+    return P.circle(0, 0, 62, T.fill, T.line) +
+      P.path('M -38,-24 Q -22,-8 -6,-24', null, T.line, 6) +
+      P.path('M 6,-24 Q 22,-8 38,-24', null, T.line, 6) +
+      P.path('M -26,36 Q 0,14 26,36', null, T.line, 6) +
+      P.path('M -40,-42 L -10,-32', null, T.line, 5) +
+      P.path('M 40,-42 L 10,-32', null, T.line, 5);
+  }
+  function faceAngry(T) {
+    return P.circle(0, 0, 62, T.fill, T.line) +
+      P.path('M -38,-4 Q -22,-18 -6,-4', null, T.line, 6) +
+      P.path('M 6,-4 Q 22,-18 38,-4', null, T.line, 6) +
+      P.path('M -24,32 L 24,32', null, T.line, 6) +
+      P.path('M -40,-36 L -8,-24', null, T.line, 6) +
+      P.path('M 40,-36 L 8,-24', null, T.line, 6);
+  }
+  function faceSleepy(T) {
+    return P.circle(0, 0, 62, T.fill, T.line) +
+      P.path('M -36,-6 Q -22,6 -8,-6', null, T.line, 6) +
+      P.path('M 8,-6 Q 22,6 36,-6', null, T.line, 6) +
+      P.ellipse(0, 26, 12, 14, T.line, T.line, 4) +
+      P.path('M 40,-44 l 10,-10 l 10,10 l -10,10 z', null, T.line, 4) +
+      P.path('M 56,-60 l 8,-8 l 8,8 l -8,8 z', null, T.line, 3.5);
+  }
+  function faceSurprised(T) {
+    return P.circle(0, 0, 62, T.fill, T.line) +
+      P.circle(-24, -10, 15, '#fff', T.line, 4) +
+      P.circle(24, -10, 15, '#fff', T.line, 4) +
+      P.circle(-22, -10, 7, '#3A3F47', null, 0) +
+      P.circle(26, -10, 7, '#3A3F47', null, 0) +
+      P.ellipse(0, 26, 16, 20, T.line, T.line, 4);
+  }
+
+  /* ================= 情绪情境图标 ================= */
+  function rainyArt(T) {
+    return P.cloud(0, -26, 46, '#D7E8F5', '#8FB4CE', 4) +
+      P.path('M -30,18 L -38,48', null, '#7FB6E0', 7) +
+      P.path('M -4,18 L -12,52', null, '#7FB6E0', 7) +
+      P.path('M 24,18 L 16,46', null, '#7FB6E0', 7);
+  }
+  function giftArt(T) {
+    return P.rect(-52, -22, 104, 78, 12, T.fill, T.line) +
+      P.rect(-58, -36, 116, 24, 10, T.fill2, T.line) +
+      P.rect(-11, -36, 22, 92, 6, '#FF8A8A', T.line, 3.5) +
+      P.path('M 0,-36 C -26,-38 -34,-62 -16,-64 C -6,-65 0,-50 0,-36 Z', '#FF8A8A', T.line, 3.5) +
+      P.path('M 0,-36 C 26,-38 34,-62 16,-64 C 6,-65 0,-50 0,-36 Z', '#FF8A8A', T.line, 3.5);
+  }
+  function bedArt(T) {
+    return P.rect(-62, -6, 124, 46, 12, T.fill, T.line) +
+      P.rect(-62, -30, 40, 26, 10, '#FFF6E8', T.line, 3.5) +
+      P.rect(-56, -4, 116, 18, 8, T.fill2, T.line, 3.5) +
+      P.path('M -62,40 L -62,56 M 62,40 L 62,56', null, T.line, 6);
+  }
+
+  /* ================= 自由拼贴新素材 ================= */
+  function rocketArt(T) {
+    return P.path('M 0,-72 C 34,-40 38,10 26,52 L -26,52 C -38,10 -34,-40 0,-72 Z', T.fill, T.line) +
+      P.circle(0, -14, 17, '#D9F0FC', T.line, 4) +
+      P.path('M -26,34 L -52,58 L -24,52 Z', T.fill2, T.line) +
+      P.path('M 26,34 L 52,58 L 24,52 Z', T.fill2, T.line) +
+      P.path('M -14,52 L 0,86 L 14,52 Z', '#FF9A6C', T.line, 3.5);
+  }
+  function planetArt(T) {
+    return P.circle(0, 0, 46, T.fill, T.line) +
+      P.ellipse(0, 0, 76, 22, 'none', T.line, 7) +
+      P.circle(-16, -16, 10, T.fill2, null, 0);
+  }
+  function bubbleArt(T) {
+    return P.circle(0, 0, 40, 'none', T.line, 6) +
+      P.circle(-14, -14, 10, '#FFFFFF', null, 0) +
+      P.circle(-30, 24, 22, 'none', T.line, 5);
+  }
+  function seaweedArt(T) {
+    return P.path('M 0,60 C -18,20 -12,-20 4,-60 C 16,-20 14,20 0,60 Z', T.fill, T.line);
+  }
+  function coralArt(T) {
+    return P.path('M -4,60 L -4,10 M -4,10 C -30,6 -34,-26 -18,-30 M 4,60 L 4,0 M 4,0 C 26,-6 30,-38 14,-42 M -4,34 C 22,32 30,12 18,2',
+      null, T.fill, 9) + P.path('M -8,60 L 10,60', null, T.line, 8);
+  }
+  function submarineArt(T) {
+    return P.ellipse(0, 0, 66, 44, T.fill, T.line) +
+      P.rect(-14, -44, 30, 22, 8, T.fill2, T.line, 3.5) +
+      P.path('M 58,-8 L 88,-26 L 88,26 L 58,8 Z', T.fill2, T.line, 3.5) +
+      P.circle(-26, -6, 14, '#D9F0FC', T.line, 4) +
+      P.circle(-26, -6, 7, '#3A3F47', null, 0);
+  }
+
+  /* ================= 注册 ================= */
+  PH.Art.whale = whale;
+  PH.Art.apple = apple;
+  PH.Art.banana = banana;
+  PH.Art.catArt = catArt;
+  PH.Art.fishArt = fishArt;
+  PH.Art.miniCar = miniCar;
+  PH.Art.busArt = busArt;
+  PH.Art.toyStar = toyStar;
+  PH.Art.duckArt = duckArt;
+  PH.Art.sunArt = sunArt;
+  PH.Art.cloudArt = cloudArt;
+  PH.Art.treeArt = treeArt;
+  PH.Art.houseArt = houseArt;
+  PH.Art.flowerArt = flowerArt;
+  PH.Art.rainbowArt = rainbowArt;
+  PH.Art.dogArt = dogArt;
+  PH.Art.ball = ball;
+  PH.Art.berry = berry;
+  PH.Art.lemon = lemon;
+  PH.Art.bone = bone;
+  PH.Art.dotShape = dotShape;
+  PH.Art.squareShape = squareShape;
+  PH.Art.heartShape = heartShape;
+  PH.Art.bodyPerson = bodyPerson;
+  PH.Art.faceHappy = faceHappy;
+  PH.Art.faceSad = faceSad;
+  PH.Art.faceAngry = faceAngry;
+  PH.Art.faceSleepy = faceSleepy;
+  PH.Art.faceSurprised = faceSurprised;
+  PH.Art.rainyArt = rainyArt;
+  PH.Art.giftArt = giftArt;
+  PH.Art.bedArt = bedArt;
+  PH.Art.rocketArt = rocketArt;
+  PH.Art.planetArt = planetArt;
+  PH.Art.bubbleArt = bubbleArt;
+  PH.Art.seaweedArt = seaweedArt;
+  PH.Art.coralArt = coralArt;
+  PH.Art.submarineArt = submarineArt;
+
+  /* 关卡 id → 图形定义 */
+  PH.Art.register('snap-whale', function () { return whale(PH.Parts.theme.blue); });
+  PH.Art.register('snap-body', function () { return bodyPerson(PH.Parts.theme.orange); });
+
+  /* 物品 id → 图形（供 place / free / sense 机制包按 id 取用） */
+  PH.Art.items = {
+    apple: [apple, 'green'], banana: [banana, 'yellow'], cat: [catArt, 'orange'],
+    fish: [fishArt, 'blue'], miniCar: [miniCar, 'pink'], bus: [busArt, 'purple'],
+    duck: [duckArt, 'yellow'], sun: [sunArt, 'yellow'], cloud: [cloudArt, 'blue'],
+    tree: [treeArt, 'green'], house: [houseArt, 'pink'], flower: [flowerArt, 'pink'],
+    rainbow: [rainbowArt, 'purple'], dog: [dogArt, 'orange'], star: [toyStar, 'yellow'],
+    ball: [ball, 'blue'], berry: [berry, 'pink'], lemon: [lemon, 'yellow'],
+    bone: [bone, 'orange'], dot: [dotShape, 'blue'], square: [squareShape, 'pink'],
+    heart: [heartShape, 'red'],
+    /* 身体与情绪 */
+    faceHappy: [faceHappy, 'yellow'], faceSad: [faceSad, 'blue'],
+    faceAngry: [faceAngry, 'red'], faceSleepy: [faceSleepy, 'purple'],
+    faceSurprised: [faceSurprised, 'cyan'],
+    rainy: [rainyArt, 'blue'], gift: [giftArt, 'pink'], bed: [bedArt, 'orange'],
+    /* 自由拼贴 */
+    rocket: [rocketArt, 'red'], planet: [planetArt, 'purple'],
+    bubble: [bubbleArt, 'cyan'], seaweed: [seaweedArt, 'green'],
+    coral: [coralArt, 'pink'], submarine: [submarineArt, 'yellow']
+  };
+  PH.Art.item = function (id) {
+    var it = PH.Art.items[id];
+    if (!it) { console.warn('[art] 未知物品：' + id); return ''; }
+    return it[0](PH.Parts.theme[it[1]]);
+  };
+})();
+
+</script>
+<script src="../../shared/art.transport.js"></script>
+<script>
+/* =====================================================================
+ * shared/drag.js —— 通用拖拽与吸附原语
+ * 供 5 个机制包共用：
+ *   snap  用 art 自带的最终坐标（沿用 vehicle-puzzle 的「坐标即位置」约定）
+ *   place 用 onHit 命中落点区、onDrop 判定归属
+ *   free  不吸附，落到画布任意位置
+ *   link  命中格子，onDrop 判断管道能否连接
+ *   sense 不走拖拽（点击式），但复用同一套「零件」数据模型
+ * 约定：所有机制都不出现负面提示，落点不对 → 安静回位（returnHome）
+ * ===================================================================== */
+(function () {
+  'use strict';
+  var PH = window.PH = window.PH || {};
+
+  /* 零件盘槽位：左右两列交替摆放，最多 4 行 */
+  PH.Drag = {
+    parts: [], drag: null, layerSeq: 0,
+    /* 机制包可覆盖的钩子 */
+    onHit: null,      // (part, x, y) -> target | null
+    onDrop: null,     // (part, target) -> 'accept' | 'wait'
+    onHover: null,    // (part, x, y) -> void
+    onAccepted: null, // (part) -> void
+
+    /* ---------- 槽位排布 ---------- */
+    traySlots: function (n) {
+      var slots = [];
+      var rows = Math.min(4, Math.ceil(n / 2));
+      for (var i = 0; i < n; i++) {
+        var side = i % 2;
+        var idx = Math.floor(i / 2);
+        var col = Math.floor(idx / rows), row = idx % rows;
+        var x = side === 0 ? 105 : 975;
+        var y = 130 + row * 115 + col * 24;
+        slots.push({ x: x, y: y });
+      }
+      return slots;
+    },
+
+    /* ---------- 建立零件 ---------- */
+    makePart: function (opts) {
+      var o = opts || {};
+      var NS = 'http://www.w3.org/2000/svg';
+      var el = document.createElementNS(NS, 'g');
+      el.setAttribute('class', 'part in-tray');
+      var art = document.createElementNS(NS, 'g');
+      art.setAttribute('class', 'part-art');
+      art.innerHTML = o.art || '';
+      el.appendChild(art);
+      /* 必须先挂到 DOM 再量包围盒：detached 的 SVG 元素 getBBox() 拿不到真实几何 */
+      var tray0 = PH.Scene.layers.Tray;
+      if (tray0) tray0.appendChild(el);
+
+      var part = {
+        id: o.id || ('p' + this.parts.length),
+        name: o.name || '',
+        el: el, art: art, ghost: null,
+        layer: o.layer || 'over',
+        z: o.z || 0,
+        dragK: o.dragScale || 1.06,
+        snapped: false,
+        data: o.data || {},
+        k: 1, cx: 0, cy: 0, w: 0, h: 0,
+        center: { x: 0, y: 0 },
+        home: o.home || { x: 0, y: 0 },
+        snapR: o.snapR || 85,
+        snapTo: o.snapTo || null
+      };
+      /* 用渲染后的包围盒作为几何真值（元素已挂载到 DOM） */
+      var bb;
+      try { bb = art.getBBox(); } catch (e) { bb = { x: 0, y: 0, width: 10, height: 10 }; }
+      if (!bb || !bb.width) bb = { x: 0, y: 0, width: 10, height: 10 };
+      part.w = bb.width; part.h = bb.height;
+
+      /* 透明命中区：细线条 / 小零件的包围盒里有大片空白，
+         幼儿手指按在空白处就抓不动。这里按包围盒铺一层透明矩形，
+         保证「看到的那块地方」都能抓住（沿用 vehicle-puzzle 的 .hit 约定）。 */
+      var hit = document.createElementNS(NS, 'rect');
+      hit.setAttribute('class', 'hit');
+      hit.setAttribute('x', bb.x - 8);
+      hit.setAttribute('y', bb.y - 8);
+      hit.setAttribute('width', Math.max(bb.width + 16, 44));
+      hit.setAttribute('height', Math.max(bb.height + 16, 44));
+      hit.setAttribute('rx', 12);
+      art.insertBefore(hit, art.firstChild);
+      part.cx = bb.x + bb.width / 2;
+      part.cy = bb.y + bb.height / 2;
+      /* anchor='origin'：图形以自身原点为中心绘制时用它，锚点固定在 (0,0)，
+         避免不对称形状（如拐弯管道）因包围盒偏移而歪位 */
+      if (o.anchor === 'origin') { part.cx = 0; part.cy = 0; }
+      part.k = Math.min(1, 170 / (bb.width || 1), 150 / (bb.height || 1));
+      part.center = { x: part.home.x, y: part.home.y };
+
+      var self = this;
+      el.addEventListener('pointerdown', function (e) { PH.Drag.begin(part, e); });
+      this.install();
+      this.parts.push(part);
+      return part;
+    },
+
+    /* pointermove / pointerup 必须挂在 window 上：
+       指针一旦移出零件元素，元素级监听就不再触发（setPointerCapture 在某些环境下也会失败），
+       导致「按下后拖不动」。 */
+    install: function () {
+      if (this.installed) return;
+      this.installed = true;
+      var self = this;
+      window.addEventListener('pointermove', function (e) { PH.Drag.move(e); });
+      window.addEventListener('pointerup', function (e) { PH.Drag.end(e); });
+      window.addEventListener('pointercancel', function (e) { PH.Drag.end(e); });
+    },
+
+    /* 幽灵轮廓（虚线占位）：与实物共用同一份 art，天然不会错位 */
+    addGhost: function (part, svg, layer) {
+      var NS = 'http://www.w3.org/2000/svg';
+      var g = document.createElementNS(NS, 'g');
+      g.setAttribute('class', 'ghost');
+      g.innerHTML = svg != null ? svg : part.art.innerHTML;
+      var host = PH.Scene.layers[layer || 'GhostOver'];
+      if (!host) return null;
+      host.appendChild(g);
+      part.ghost = g;
+      return g;
+    },
+
+    /* 给「以原点为中心」的图形加透明命中区（place / free / link 的零件用） */
+    addHitBox: function (part, w, h) {
+      var NS = 'http://www.w3.org/2000/svg';
+      var hit = document.createElementNS(NS, 'rect');
+      hit.setAttribute('class', 'hit');
+      hit.setAttribute('x', -w / 2); hit.setAttribute('y', -h / 2);
+      hit.setAttribute('width', w); hit.setAttribute('height', h);
+      hit.setAttribute('rx', 12);
+      part.art.insertBefore(hit, part.art.firstChild);
+      return hit;
+    },
+
+    /* 把零件挂到零件盘（左列 / 右列交替） */
+    mount: function (part, index) {
+      var tray = PH.Scene.layers.Tray;
+      if (!tray) return;
+      tray.appendChild(part.el);
+      part.el.classList.add('in-tray');
+      part.el.style.animationDelay = (index * 0.45) + 's';
+      this.setXf(part, part.home.x, part.home.y, part.k);
+      requestAnimationFrame(function () { part.el.classList.add('anim'); });
+    },
+
+    setXf: function (part, x, y, k) {
+      part.art.style.transform = 'translate(' + x + 'px, ' + y + 'px) scale(' + (k == null ? 1 : k) + ') translate(' + (-part.cx) + 'px, ' + (-part.cy) + 'px)';
+    },
+
+    reset: function () {
+      this.parts = []; this.drag = null;
+      this.onHit = null; this.onDrop = null; this.onHover = null; this.onAccepted = null;
+      this.onBegin = null;
+      this.clearHint();
+    },
+
+    /* ---------- 拖拽三段式 ---------- */
+    begin: function (part, e) {
+      if (this.drag) return;
+      /* 机制包可在这里把「已放置」的零件取回（如管道撤回零件盘） */
+      if (this.onBegin) this.onBegin(part);
+      if (part.snapped) return;
+      e.preventDefault();
+      PH.AudioSys.init();
+      var p = PH.Scene.toLocal(e);
+      this.drag = { part: part, dx: part.center.x - p.x, dy: part.center.y - p.y };
+      part.el.classList.remove('in-tray', 'anim');
+      part.el.classList.add('dragging');
+      part.el.parentNode.appendChild(part.el);          // 置顶
+      this.setXf(part, part.center.x, part.center.y, part.dragK);
+      try { part.el.setPointerCapture(e.pointerId); } catch (err) {}
+    },
+    move: function (e) {
+      var d = this.drag; if (!d) return;
+      e.preventDefault();
+      var p = PH.Scene.toLocal(e);
+      var nx = PH.clamp(p.x + d.dx, -260, 1340);
+      var ny = PH.clamp(p.y + d.dy, -120, 720);
+      d.part.center = { x: nx, y: ny };
+      this.setXf(d.part, nx, ny, d.part.dragK);
+      if (d.part.ghost) {
+        var near = PH.dist(nx, ny, d.part.cx, d.part.cy) < d.part.snapR * 1.6;
+        d.part.ghost.classList.toggle('near', near);
+      }
+      if (this.onHover) this.onHover(d.part, nx, ny);
+    },
+    end: function (e) {
+      var d = this.drag; if (!d) return;
+      this.drag = null;
+      var part = d.part;
+      if (part.ghost) part.ghost.classList.remove('near');
+      part.el.classList.add('anim');
+      var target = this.onHit ? this.onHit(part, part.center.x, part.center.y) : null;
+      var r = target ? (this.onDrop ? this.onDrop(part, target) : 'wait') : 'wait';
+      if (r === 'accept') this.accept(part);
+      else this.returnHome(part);
+    },
+
+    /* 吸附成功：统一的上扬反馈（无任何负面提示） */
+    accept: function (part) {
+      part.snapped = true;
+      var tx = part.snapTo ? part.snapTo.x : part.cx;
+      var ty = part.snapTo ? part.snapTo.y : part.cy;
+      part.center = { x: tx, y: ty };
+      this.setXf(part, tx, ty, part.placeK || 1);
+      if (part.ghost) part.ghost.style.display = 'none';
+      part.el.classList.remove('dragging');
+      part.el.classList.add('snapped');
+      PH.fxAt(tx, ty);
+      PH.AudioSys.snap();
+      PH.VoiceSys.encourage();
+      var self = this;
+      setTimeout(function () {
+        var host = PH.Scene.layers[part.layer === 'under' ? 'Under' : 'Over'];
+        if (host) self.insertByZ(host, part.el, part.z);
+        part.el.classList.remove('anim');
+        /* 注意：这里不能清空 transform。
+           snap 的 art 坐标即最终位置（transform 恰好是恒等变换）；
+           place/free/link 的 art 以原点为中心，transform 是它落在画布上的唯一依据。 */
+      }, 340);
+      if (this.onAccepted) this.onAccepted(part);
+      /* 有效操作后重置「空闲自动提示」计时 */
+      if (PH.Idle) PH.Idle.reset();
+    },
+
+    /* 放错：安静回到零件盘，不给任何负面反馈 */
+    returnHome: function (part) {
+      part.center = { x: part.home.x, y: part.home.y };
+      this.setXf(part, part.home.x, part.home.y, part.k);
+      part.el.classList.remove('dragging');
+      part.el.classList.add('in-tray');
+      var self = this;
+      setTimeout(function () {
+        var tray = PH.Scene.layers.Tray;
+        if (tray) tray.appendChild(part.el);
+        part.el.classList.remove('anim');
+      }, 360);
+    },
+
+    /* 按 z 值插入图层，保证遮挡关系与拼装顺序无关 */
+    insertByZ: function (layer, node, z) {
+      for (var i = 0; i < layer.children.length; i++) {
+        var c = layer.children[i];
+        if (c.dataset && c.dataset.z !== undefined && Number(c.dataset.z) > z) { layer.insertBefore(node, c); return; }
+      }
+      layer.appendChild(node);
+    },
+
+    /* 提示：目标位呼吸光圈 + 零件盘虚线圈 + 箭头（柔和、约 2.6 秒） */
+    showHint: function (part) {
+      var hint = PH.Scene.layers.Hint;
+      if (!hint) return;
+      hint.innerHTML =
+        '<g id="hintG">' +
+        '<circle id="hintRing" r="60" class="hint-ring"/>' +
+        '<circle id="hintTray" r="60" class="hint-tray"/>' +
+        '<g id="hintArrow" class="hint-arrow"><g class="bounce">' +
+        '<path d="M 3,3 L 36,36" fill="none" stroke="#8fd98a" stroke-width="7" stroke-linecap="round"/>' +
+        '<path d="M 48,48 L 20,42 L 42,20 Z"/></g></g></g>';
+      var R = Math.max(part.w, part.h) / 2 + 16;
+      var ring = PH.$('#hintRing'), tray = PH.$('#hintTray'), arrow = PH.$('#hintArrow');
+      if (ring) {
+        ring.setAttribute('cx', part.cx); ring.setAttribute('cy', part.cy); ring.setAttribute('r', R);
+      }
+      if (tray) {
+        tray.setAttribute('cx', part.center.x); tray.setAttribute('cy', part.center.y);
+        tray.setAttribute('r', Math.max(part.w, part.h) * part.k / 2 + 14);
+      }
+      if (arrow) {
+        arrow.setAttribute('transform', part.cy < 140
+          ? 'translate(' + (part.cx - 138) + ' ' + part.cy + ') rotate(-45)'
+          : 'translate(' + (part.cx - 78) + ' ' + (part.cy - 78) + ')');
+      }
+      if (part.ghost) part.ghost.classList.add('hint');
+      PH.showHintText(PH.t().hintText, true);
+      PH.AudioSys.hint();
+      PH.VoiceSys.say('hint_voice');
+      clearTimeout(this._hintT);
+      var self = this;
+      this._hintT = setTimeout(function () {
+        var g = PH.$('#hintG');
+        if (g) g.style.display = 'none';
+        if (part.ghost) part.ghost.classList.remove('hint');
+        PH.showHintText(null, false);
+      }, 2600);
+    },
+
+    /* 清掉当前提示（换关时调用） */
+    clearHint: function () {
+      clearTimeout(this._hintT);
+      var hint = PH.Scene.layers.Hint;
+      if (hint) hint.innerHTML = '';
+      PH.showHintText(null, false);
+    },
+
+    /* 在画布任意位置画一个呼吸光圈（机制包自行组合提示用） */
+    showHintAt: function (x, y, r, dur) {
+      var hint = PH.Scene.layers.Hint;
+      if (!hint) return;
+      var old = hint.querySelector('#hintRing');
+      if (old) old.remove();
+      var NS = 'http://www.w3.org/2000/svg';
+      var c = document.createElementNS(NS, 'circle');
+      c.setAttribute('id', 'hintRing');
+      c.setAttribute('cx', x); c.setAttribute('cy', y);
+      c.setAttribute('r', r || 70);
+      c.setAttribute('class', 'hint-ring');
+      hint.appendChild(c);
+      clearTimeout(this._hintT);
+      var self = this;
+      this._hintT = setTimeout(function () {
+        if (c.parentNode) c.remove();
+      }, dur || 2600);
+    }
+  };
+})();
+
+</script>
+<script>
+/* =====================================================================
+ * packs/snap.js —— 机制包：吸附拼装
+ * 覆盖：现有拼装玩法 + 身体/自我认知类内容
+ * （M1 有序、M5 对称尚未实现：需要 order 字段与镜像目标点，见 docs/架构方案 §七）
+ * 约定：零件 art 采用「坐标即最终位置」（与 vehicle-puzzle 一致），
+ *       ghost 复用同一份 art，天然不会出现轮廓与实物错位。
+ * ===================================================================== */
+(function () {
+  'use strict';
+  var PH = window.PH = window.PH || {};
+
+  PH.Packs.register('snap', {
+    zh: '拼一拼', en: 'Build',
+
+    create: function (ctx) {
+      var lv = ctx.level;
+      var art = PH.Art.get(lv.art);
+      if (!art) { console.warn('[snap] 缺少图形定义：' + lv.art); return; }
+      PH.Scene.set('Base', art.base);
+      if (art.baseUnder) PH.Scene.set('BaseUnder', art.baseUnder);
+      if (art.overlay) PH.Scene.set('Over', art.overlay);
+
+      var total = art.parts.length;
+      var done = 0;
+      var slots = PH.Drag.traySlots(total);
+      var self = this;
+
+      art.parts.forEach(function (p, i) {
+        var part = PH.Drag.makePart({
+          id: p.id, name: p.name, art: p.art, layer: p.layer || 'over', z: i,
+          home: slots[i], dragScale: p.dragScale || 1.06
+        });
+        part.snapR = Math.max(85, Math.min(part.w, part.h) * 0.8);
+        part.snapTo = { x: part.cx, y: part.cy };
+        PH.Drag.addGhost(part, p.art, p.layer === 'under' ? 'GhostUnder' : 'GhostOver');
+        PH.Drag.mount(part, i);
+      });
+
+      PH.Drag.onHit = function (part) {
+        return PH.dist(part.center.x, part.center.y, part.cx, part.cy) <= part.snapR ? { type: 'target' } : null;
+      };
+      PH.Drag.onDrop = function () { return 'accept'; };
+      PH.Drag.onAccepted = function () {
+        done++;
+        ctx.setProgress(done, total);
+        if (done >= total) setTimeout(function () { ctx.onWin(); }, 500);
+      };
+      ctx.setProgress(0, total);
+      this._parts = PH.Drag.parts;
+    },
+
+    hint: function () {
+      var part = PH.Drag.parts.filter(function (p) { return !p.snapped; })[0];
+      if (part) PH.Drag.showHint(part);
+    },
+
+    /* ---- 卡片 / 奖励 / 收藏 预览 ---- */
+    groupPreview: function (g) {
+      if (g.preview) {
+        var lvp = PH.Levels.get(g.preview);
+        if (lvp) return this.levelPreview(lvp);
+      }
+      var same = PH.Levels.byGroup(g.id).filter(function (l) { return l.pack === g.pack; });
+      var lv = same[0] || PH.Levels.byGroup(g.id)[0];
+      return lv ? this.levelPreview(lv) : '';
+    },
+    levelPreview: function (lv) {
+      var art = PH.Art.get(lv.art);
+      if (!art) return '';
+      var inner = art.base + art.parts.map(function (p) { return p.art; }).join('');
+      return '<svg viewBox="250 150 560 320">' + inner + '</svg>';
+    },
+    winPreview: function (lv) {
+      var art = PH.Art.get(lv.art);
+      if (!art) return '';
+      return '<svg viewBox="250 150 560 320">' + art.base + art.parts.map(function (p) { return p.art; }).join('') + '</svg>';
+    },
+    slotPreview: function (lv) { return this.levelPreview(lv); },
+    slotSilhouette: function (lv) {
+      var art = PH.Art.get(lv.art);
+      if (!art) return '';
+      return '<svg viewBox="250 150 560 320" class="sil">' + art.base + art.parts.map(function (p) { return p.art; }).join('') + '</svg>';
+    },
+    relabel: function () { if (this._parts) this._parts.forEach(function (p) { if (p.ghost) p.ghost.classList.remove('hint'); }); }
+  });
+})();
+
+</script>
+<script>
+/* =====================================================================
+ * packs/place.js —— 机制包：区域投放
+ * 覆盖：M2 规律补全(bin) + M3 分类投放(seq) + M10 数量配对(count)
+ * （M6 影子配对已改在 sense 包实现；M9 路径规划尚未实现）
+ *
+ * 三种落点区类型（由关卡数据的 zones[].type 决定）：
+ *   bin   分类投放：区里放哪几样都行，放满 accept 列表即完成
+ *   seq   规律补全：一条序列，已填的槽固定，空槽（?）才是落点
+ *   count 数量配对：区里要放满 need 个同类物品，边放边显示数量
+ *
+ * 判定只看归属对错，不看先后顺序；放错安静回位，绝不出现负面文字。
+ * ===================================================================== */
+(function () {
+  'use strict';
+  var PH = window.PH = window.PH || {};
+
+  PH.Packs.register('place', {
+    zh: '投一投', en: 'Place',
+
+    create: function (ctx) {
+      var lv = ctx.level;
+      var zones = lv.zones || [];
+      var items = lv.items || [];
+      var T = PH.Parts.theme[lv.theme || 'green'];
+      var self = this;
+      /* 归一化：没写 type 的区一律按分类区（bin）处理 */
+      zones.forEach(function (z) { if (!z.type) z.type = 'bin'; });
+
+      /* 每个区的计数与完成状态 */
+      var zoneFill = {}, zoneDone = {};
+      zones.forEach(function (z) { zoneFill[z.id] = 0; zoneDone[z.id] = false; });
+
+      /* 物品的逻辑类别：优先用 kind，其次用 id */
+      function kindOf(it) { return it.kind || it.id; }
+      /* 区是否接纳该物品
+         seq（规律补全）的接纳条件在「每个空槽的 accept」上，而不是区上 */
+      function accepts(z, it) {
+        var k = it.kind || it.id;
+        if (z.type === 'seq') {
+          return (z.slots || []).some(function (s) {
+            return !s.item && (s.accept || []).indexOf(k) >= 0;
+          });
+        }
+        var list = z.accept || [];
+        for (var i = 0; i < list.length; i++) if (list[i] === k) return true;
+        return false;
+      }
+      /* 区内的摆放位
+         分类区：左右两列；数量区：上方一行横排（中间留给大数字） */
+      function slotIn(z, n) {
+        if (z.type === 'count') {
+          var need = z.need || 1;
+          var gap = Math.min(62, (z.w - 40) / Math.max(need, 1));
+          var sx = z.x - (need - 1) * gap / 2 + n * gap;
+          return { x: sx, y: z.y - z.h * 0.30 };
+        }
+        var col = n % 2, row = Math.floor(n / 2);
+        return { x: z.x + (col === 0 ? -z.w * 0.24 : z.w * 0.24), y: z.y - z.h * 0.12 + row * 64 };
+      }
+
+      /* ---------------- 渲染落点区 ---------------- */
+      var svg = '';
+      zones.forEach(function (z) {
+        if (z.type === 'seq') {
+          /* 序列：每个槽一个方框，已填的显示图案，空槽显示 ? */
+          (z.slots || []).forEach(function (s) {
+            var box = '<rect class="zone-box" x="' + (s.x - 62) + '" y="' + (s.y - 62) + '" width="124" height="124" rx="20"/>' +
+                      '<rect class="zone-fill" x="' + (s.x - 62) + '" y="' + (s.y - 62) + '" width="124" height="124" rx="20"/>';
+            if (s.item) {
+              box += '<g transform="translate(' + s.x + ' ' + s.y + ') scale(0.62)">' + PH.Art.item(s.item) + '</g>';
+            } else {
+              box += '<text class="zone-label" x="' + s.x + '" y="' + (s.y + 14) + '" style="font-size:52px">?</text>';
+            }
+            svg += '<g class="zone" data-zone="' + z.id + '" data-slot="' + (s.slotId || '') + '">' + box + '</g>';
+          });
+          if (z.label) {
+            svg += '<text class="zone-label" x="' + z.x + '" y="' + (z.y - z.h / 2 + 4) + '" style="font-size:26px">' +
+              z.label[PH.S.lang === 'en' ? 'en' : 'zh'] + '</text>';
+          }
+          return;
+        }
+        /* bin / count */
+        var label = z.label ? z.label[PH.S.lang === 'en' ? 'en' : 'zh'] : '';
+        svg += '<g class="zone" data-zone="' + z.id + '">' +
+          '<rect class="zone-fill" x="' + (z.x - z.w / 2) + '" y="' + (z.y - z.h / 2) + '" width="' + z.w + '" height="' + z.h + '" rx="20"/>' +
+          '<rect class="zone-box" x="' + (z.x - z.w / 2) + '" y="' + (z.y - z.h / 2) + '" width="' + z.w + '" height="' + z.h + '" rx="20"/>';
+        if (z.type === 'count') {
+          /* 数量区：大数字在中间偏下，已放入的实物排在上方一行 */
+          svg += '<text class="zone-label" x="' + z.x + '" y="' + (z.y + 46) + '" style="font-size:62px">' + (z.need || 0) + '</text>';
+          svg += '<g data-count-icons="' + z.id + '"></g>';
+        } else if (label) {
+          svg += '<text class="zone-label" x="' + z.x + '" y="' + (z.y + z.h / 2 - 18) + '">' + label + '</text>';
+        }
+        svg += '</g>';
+      });
+      PH.Scene.set('Base', svg);
+
+      /* 数量区里已经放入的图标（随放置实时更新）
+         统一排在数字下方一行，和玩家放进去的实物区分开 */
+      function renderCountIcons(z) {
+        var g = PH.Scene.layers.Base && PH.Scene.layers.Base.querySelector('[data-count-icons="' + z.id + '"]');
+        if (!g) return;
+        var html = '';
+        var n = zoneFill[z.id];
+        var startX = z.x - (n - 1) * 30;
+        for (var i = 0; i < n; i++) {
+          html += '<g transform="translate(' + (startX + i * 60) + ' ' + (z.y + z.h / 2 - 30) + ') scale(0.24)">' +
+            PH.Art.item(z.countArt || (z.accept && z.accept[0]) || 'apple') + '</g>';
+        }
+        g.innerHTML = html;
+      }
+
+      /* ---------------- 候选件 ---------------- */
+      var slots = PH.Drag.traySlots(items.length);
+      items.forEach(function (it, i) {
+        var part = PH.Drag.makePart({
+          id: it.id, name: it.name || it.id,
+          art: PH.Art.item(it.art || it.id), layer: 'over', z: i, home: slots[i],
+          anchor: 'origin', dragScale: 0.9
+        });
+        part.placeK = 0.62;                       // 放进区里时缩小
+        part.data.itemId = it.id;
+        part.data.kind = kindOf(it);
+        part.data.artId = it.art || it.id;
+        PH.Drag.addHitBox(part, 120, 120);         // 保证图形空白处也能抓住
+        PH.Drag.mount(part, i);
+      });
+
+      /* ---------------- 命中判定 ---------------- */
+      function zoneAt(x, y) {
+        for (var i = 0; i < zones.length; i++) {
+          var z = zones[i];
+          if (z.type === 'seq') {
+            var list = z.slots || [];
+            for (var j = 0; j < list.length; j++) {
+              var s = list[j];
+              if (!s.item && Math.abs(x - s.x) <= 78 && Math.abs(y - s.y) <= 78) {
+                return { zone: z, slot: s, seq: true };
+              }
+            }
+            continue;
+          }
+          if (Math.abs(x - z.x) <= z.w / 2 + 30 && Math.abs(y - z.y) <= z.h / 2 + 30) return { zone: z, slot: null, seq: false };
+        }
+        return null;
+      }
+
+      var placed = 0;
+      /* 本关的进度总量：按区类型累加
+         seq  = 空槽数；count = need 之和；bin = accept 之和 */
+      function progressState() {
+        var done = 0, total = 0;
+        zones.forEach(function (z) {
+          if (z.type === 'seq') {
+            (z.slots || []).forEach(function (s) { total++; if (s.item) done++; });
+          } else if (z.type === 'count') {
+            total += z.need || 0;
+            done += Math.min(zoneFill[z.id], z.need || 0);
+          } else if (z.type === 'bin') {
+            total += (z.accept || []).length;
+            done += Math.min(zoneFill[z.id], (z.accept || []).length);
+          }
+        });
+        return { done: done, total: total };
+      }
+      var total = progressState().total;
+      PH.Drag.onHit = function (part, x, y) {
+        var hit = zoneAt(x, y);
+        return hit ? { type: 'zone', zone: hit.zone, slot: hit.slot, seq: hit.seq } : null;
+      };
+      PH.Drag.onDrop = function (part, target) {
+        var z = target.zone;
+        if (!accepts(z, part.data)) return 'wait';
+        if (z.type === 'seq') {
+          /* 序列：只有空槽能接，且要放对图案 */
+          if (!target.slot || target.slot.item) return 'wait';
+          if ((target.slot.accept || []).indexOf(part.data.kind) < 0) return 'wait';
+          target.slot.item = part.data.artId;      // 记下这一格被填上了
+          part.snapTo = { x: target.slot.x, y: target.slot.y };
+          part.placeK = 0.62;
+          return 'accept';
+        }
+        if (z.type === 'count') {
+          /* 数量区：放满 need 个就完成，放满了不再接受 */
+          if (zoneDone[z.id]) return 'wait';
+          if (zoneFill[z.id] >= (z.need || 0)) return 'wait';
+          var n = zoneFill[z.id]++;
+          var s = slotIn(z, n);
+          part.snapTo = { x: s.x, y: s.y };
+          part.placeK = 0.62;
+          return 'accept';
+        }
+        /* 分类区：同一种物品不重复放 */
+        var dup = PH.Drag.parts.some(function (p) {
+          return p !== part && p.snapped && p.data.zoneId === z.id && p.data.kind === part.data.kind;
+        });
+        if (dup) return 'wait';
+        var m = zoneFill[z.id]++;
+        var pos = slotIn(z, m);
+        part.snapTo = { x: pos.x, y: pos.y };
+        part.placeK = 0.62;
+        return 'accept';
+      };
+      PH.Drag.onHover = function (part, x, y) {
+        var hit = zoneAt(x, y);
+        PH.$$('.zone').forEach(function (g) {
+          g.classList.toggle('near', !!hit && g.getAttribute('data-zone') === hit.zone.id);
+        });
+      };
+      PH.Drag.onAccepted = function (part) {
+        var z = zones.filter(function (q) { return accepts(q, part.data); })[0];
+        if (z) {
+          part.data.zoneId = z.id;
+          if (z.type === 'count') {
+            if (zoneFill[z.id] >= (z.need || 0)) zoneDone[z.id] = true;
+            renderCountIcons(z);
+          } else if (z.type === 'bin') {
+            if (zoneFill[z.id] >= (z.accept || []).length) zoneDone[z.id] = true;
+          }
+          var g = PH.$('.zone[data-zone="' + z.id + '"]');
+          if (g && zoneDone[z.id]) g.classList.add('done');
+        }
+        placed++;
+        var ps = progressState();
+        ctx.setProgress(ps.done, ps.total);
+        PH.$$('.zone').forEach(function (g) { g.classList.remove('near'); });
+        if (self.isComplete()) setTimeout(function () { ctx.onWin(); }, 500);
+      };
+      /* 通关条件：按区类型分别判定（不是「所有候选件都放完」） */
+      this.isComplete = function () {
+        var all = true;
+        zones.forEach(function (z) {
+          if (z.type === 'seq') {
+            var left = (z.slots || []).filter(function (s) { return !s.item; }).length;
+            if (left > 0) all = false;
+          } else if (z.type === 'count') {
+            if (zoneFill[z.id] < (z.need || 0)) all = false;
+          } else if (z.type === 'bin') {
+            if (zoneFill[z.id] < (z.accept || []).length) all = false;
+          }
+        });
+        return all;
+      };
+      ctx.setProgress(0, total);
+      this._zones = zones;
+      this._items = items;
+      this._kindOf = kindOf;
+      this._progressState = progressState;
+    },
+
+    hint: function () {
+      var lv = PH.currentLevel;
+      var part = PH.Drag.parts.filter(function (p) { return !p.snapped; })[0];
+      if (!part) return;
+      var zones = lv.zones || [];
+      /* 找到该物品该去的区 */
+      var target = null;
+      for (var i = 0; i < zones.length; i++) {
+        var z = zones[i];
+        if (z.type === 'seq') {
+          var s = (z.slots || []).filter(function (sl) { return !sl.item && (sl.accept || []).indexOf(part.data.kind) >= 0; })[0];
+          if (s) { target = { z: z, s: s }; break; }
+        } else {
+          var list = z.accept || [];
+          for (var k = 0; k < list.length; k++) if (list[k] === part.data.kind) { target = { z: z }; break; }
+          if (target) break;
+        }
+      }
+      if (target && target.z.type === 'seq' && target.s) {
+        PH.Drag.showHintAt(target.s.x, target.s.y, 78);
+        PH.showHintText(PH.t().hintText, true);
+        PH.AudioSys.hint();
+        PH.VoiceSys.say('hint_voice');
+        setTimeout(function () { PH.showHintText(null, false); }, 2600);
+        return;
+      }
+      if (target) {
+        var g2 = PH.$('.zone[data-zone="' + target.z.id + '"]');
+        if (g2) g2.classList.add('near');
+      }
+      PH.Drag.showHint(part);
+    },
+
+    groupPreview: function (g) {
+      if (g.preview) {
+        var lvp = PH.Levels.get(g.preview);
+        if (lvp) return this.levelPreview(lvp);
+      }
+      var same = PH.Levels.byGroup(g.id).filter(function (l) { return l.pack === g.pack; });
+      var lv = same[0] || PH.Levels.byGroup(g.id)[0];
+      return lv ? this.levelPreview(lv) : '';
+    },
+    levelPreview: function (lv) {
+      var T = PH.Parts.theme[lv.theme || 'green'];
+      var out = '<svg viewBox="180 170 700 300">';
+      (lv.zones || []).forEach(function (z) {
+        if (z.type === 'seq') {
+          (z.slots || []).forEach(function (s) {
+            out += '<rect x="' + (s.x - 52) + '" y="' + (s.y - 52) + '" width="104" height="104" rx="16" fill="#fff" stroke="' + T.line + '" stroke-width="3"/>';
+            if (s.item) out += '<g transform="translate(' + s.x + ' ' + s.y + ') scale(0.52)">' + PH.Art.item(s.item) + '</g>';
+            else out += '<text class="zone-label" x="' + s.x + '" y="' + (s.y + 12) + '" style="font-size:42px">?</text>';
+          });
+          return;
+        }
+        out += '<rect x="' + (z.x - z.w / 2) + '" y="' + (z.y - z.h / 2) + '" width="' + z.w + '" height="' + z.h + '" rx="16" fill="#fff" stroke="' + T.line + '" stroke-width="3"/>';
+        if (z.type === 'count') out += '<text class="zone-label" x="' + z.x + '" y="' + (z.y + 12) + '" style="font-size:34px">' + (z.need || 0) + '</text>';
+        else if (z.label) out += '<text class="zone-label" x="' + z.x + '" y="' + (z.y + 10) + '" style="font-size:20px">' + z.label[PH.S.lang === 'en' ? 'en' : 'zh'] + '</text>';
+      });
+      (lv.items || []).forEach(function (it, i) {
+        out += '<g transform="translate(' + (240 + i * 96) + ' 455) scale(0.44)">' + PH.Art.item(it.art || it.id) + '</g>';
+      });
+      out += '</svg>';
+      return out;
+    },
+    winPreview: function (lv) { return this.levelPreview(lv); },
+    slotPreview: function (lv) { return this.levelPreview(lv); },
+    slotSilhouette: function (lv) {
+      return '<svg viewBox="180 170 700 300" class="sil">' + this.levelPreview(lv) + '</svg>';
+    }
+  });
+})();
+
+</script>
+<script>
+/* =====================================================================
+ * packs/free.js —— 机制包：自由创作（多解）
+ * 覆盖：M4 多解自由拼
+ * 特点：没有唯一答案。零件放到画布上任意位置都算「放对了」，
+ *       放完即可完成作品 —— 训练开放性思维与自我表达，而不是标准答案。
+ * 约定：仍然不出现任何负面提示；超出画布会安静回位。
+ * ===================================================================== */
+(function () {
+  'use strict';
+  var PH = window.PH = window.PH || {};
+
+  PH.Packs.register('free', {
+    zh: '自由拼', en: 'Free',
+
+    create: function (ctx) {
+      var lv = ctx.level;
+      var b = lv.board || { x: 230, y: 130, w: 620, h: 350 };
+      var pieces = lv.pieces || [];
+      var T = PH.Parts.theme[lv.theme || 'purple'];
+
+      /* 画布：一块柔和的创作区 */
+      PH.Scene.set('Base',
+        '<rect x="' + b.x + '" y="' + b.y + '" width="' + b.w + '" height="' + b.h + '" rx="28" fill="#fffdf7" stroke="' + T.line + '" stroke-width="3" stroke-dasharray="10 8" opacity=".95"/>' +
+        '<circle cx="' + (b.x + 34) + '" cy="' + (b.y + 34) + '" r="9" fill="' + T.fill2 + '"/>' +
+        '<circle cx="' + (b.x + 62) + '" cy="' + (b.y + 34) + '" r="9" fill="' + T.fill2 + '"/>');
+
+      var slots = PH.Drag.traySlots(pieces.length);
+      pieces.forEach(function (p, i) {
+        var part = PH.Drag.makePart({
+          id: p.id || ('piece' + i), name: p.name || '',
+          art: PH.Art.item(p.art || p.id), layer: 'over', z: i, home: slots[i],
+          anchor: 'origin', dragScale: 0.95
+        });
+        part.placeK = 1;
+        part.data.artId = p.art || p.id;
+        PH.Drag.addHitBox(part, 130, 130);
+        PH.Drag.mount(part, i);
+      });
+
+      function inBoard(x, y) {
+        return x > b.x - 20 && x < b.x + b.w + 20 && y > b.y - 20 && y < b.y + b.h + 20;
+      }
+      var placed = 0;
+      PH.Drag.onHit = function (part, x, y) { return inBoard(x, y) ? { type: 'board' } : null; };
+      PH.Drag.onDrop = function (part) {
+        part.snapTo = { x: part.center.x, y: part.center.y };   // 落在哪就是哪，没有唯一答案
+        part.placeK = 1;
+        return 'accept';
+      };
+      PH.Drag.onAccepted = function () {
+        placed++;
+        ctx.setProgress(placed, pieces.length);
+        if (placed >= pieces.length) {
+          var btn = PH.$('#btnFreeDone');
+          /* 必须给具体 display 值：置空会回落到 base.css 的 display:none */
+          if (btn) { btn.style.display = 'inline-flex'; btn.classList.add('pulse'); }
+        }
+      };
+      ctx.setProgress(0, pieces.length);
+      var btn0 = PH.$('#btnFreeDone');
+      if (btn0) { btn0.style.display = 'none'; btn0.classList.remove('pulse'); }
+
+      /* ---- 作品存档：把每个零件的落点记下来，收藏页能回看 ---- */
+      this.saveWork = function () {
+        var b2 = lv.board || { x: 230, y: 130, w: 620, h: 350 };
+        var list = PH.Drag.parts.filter(function (p) { return p.snapped; }).map(function (p) {
+          return { art: p.data.artId || p.id, x: Math.round(p.center.x - b2.x), y: Math.round(p.center.y - b2.y) };
+        });
+        if (!PH.progress.works) PH.progress.works = {};
+        PH.progress.works[lv.id] = { board: { w: b2.w, h: b2.h }, items: list };
+        PH.saveP();
+      };
+      /* 通关后展示玩家自己的作品（而不是固定示意图） */
+      this.onFinish = function () {
+        var holder = PH.$('#rewardArt');
+        if (!holder) return;
+        var w = PH.progress.works && PH.progress.works[lv.id];
+        if (!w) return;
+        holder.innerHTML = this.slotPreview(lv);
+        holder.className = 'vehicle hop';
+      };
+    },
+
+    hint: function () {
+      var part = PH.Drag.parts.filter(function (p) { return !p.snapped; })[0];
+      if (part) PH.Drag.showHint(part);
+    },
+
+    groupPreview: function (g) {
+      if (g.preview) {
+        var lvp = PH.Levels.get(g.preview);
+        if (lvp) return this.levelPreview(lvp);
+      }
+      var same = PH.Levels.byGroup(g.id).filter(function (l) { return l.pack === g.pack; });
+      var lv = same[0] || PH.Levels.byGroup(g.id)[0];
+      return lv ? this.levelPreview(lv) : '';
+    },
+    levelPreview: function (lv) {
+      var pieces = (lv.pieces || []).map(function (p, i) {
+        return '<g transform="translate(' + (250 + i * 120) + ' 300) scale(0.85)">' + PH.Art.item(p.art || p.id) + '</g>';
+      }).join('');
+      return '<svg viewBox="180 180 700 250">' + pieces + '</svg>';
+    },
+    winPreview: function (lv) { return this.levelPreview(lv); },
+    slotPreview: function (lv) {
+      /* 已通关：优先展示玩家自己做的作品（创造力的正反馈） */
+      var w = PH.progress.works && PH.progress.works[lv.id];
+      if (w && w.items && w.items.length) {
+        var b = w.board || { w: 620, h: 350 };
+        var inner = w.items.map(function (it) {
+          return '<g transform="translate(' + it.x + ' ' + it.y + ') scale(0.8)">' + PH.Art.item(it.art) + '</g>';
+        }).join('');
+        return '<svg viewBox="0 0 ' + b.w + ' ' + b.h + '">' + inner + '</svg>';
+      }
+      return this.levelPreview(lv);
+    },
+    slotSilhouette: function (lv) {
+      return '<svg viewBox="180 180 700 250" class="sil">' + this.levelPreview(lv) + '</svg>';
+    }
+  });
+})();
+
+</script>
+<script>
+/* =====================================================================
+ * packs/link.js —— 机制包：连通 / 因果
+ * 覆盖：M7 因果连通（管道接水 pipe / 电路接通 wire 两种变体）
+ * （M8 机械传动在 machine 包独立实现）
+ * 玩法：把管道/线路放到网格格子里，让水源（或电源）接通终点。
+ *       放上去的管子可以再拖回零件盘取回 —— 幼儿试错零压力。
+ * 约定：接不通不报错、不变红，只是没有接上；接通了整条路径变成绿色并流动。
+ * ===================================================================== */
+(function () {
+  'use strict';
+  var PH = window.PH = window.PH || {};
+
+  /* 方向 → [行偏移, 列偏移]：N 行-1 / S 行+1 / E 列+1 / W 列-1 */
+  var DIRS = { N: [-1, 0], S: [1, 0], E: [0, 1], W: [0, -1] };
+  var OPP = { N: 'S', S: 'N', E: 'W', W: 'E' };
+
+  PH.Packs.register('link', {
+    zh: '接一接', en: 'Connect',
+
+    create: function (ctx) {
+      var lv = ctx.level;
+      var g = lv.grid || { cols: 4, rows: 3, cell: 110, x: 320, y: 139 };
+      var T = PH.Parts.theme[lv.theme || 'blue'];
+      var cell = g.cell;
+      var src = lv.source, tgt = lv.target;
+      var pipes = lv.pipes || [];
+      var self = this;
+      /* 变体：pipe（管道接水，默认） / wire（电线接通，电池→灯泡） */
+      var variant = lv.variant || 'pipe';
+      var srcKind = (src && src.kind) || (variant === 'wire' ? 'battery' : 'source');
+      var tgtKind = (tgt && tgt.kind) || (variant === 'wire' ? 'bulb' : 'target');
+      var pieceArt = function (dirs, size) {
+        return variant === 'wire' ? PH.Parts.wire(T, dirs, size) : PH.Parts.pipe(T, dirs, size);
+      };
+      var sourceArt = function (size) {
+        return srcKind === 'battery' ? PH.Parts.battery(T, size * 0.5) : PH.Parts.pipeSource(T, size);
+      };
+      var targetArt = function (size) {
+        return tgtKind === 'bulb' ? PH.Parts.bulb(T, size * 0.42) : PH.Parts.pipeTarget(T, size);
+      };
+
+      function centerOf(r, c) {
+        return { x: g.x + c * cell + cell / 2, y: g.y + r * cell + cell / 2 };
+      }
+      function key(r, c) { return r + ',' + c; }
+      function inGrid(r, c) { return r >= 0 && r < g.rows && c >= 0 && c < g.cols; }
+
+      /* ---- 网格底图 ---- */
+      var bg = '';
+      for (var r = 0; r < g.rows; r++) {
+        for (var c = 0; c < g.cols; c++) {
+          bg += '<rect class="cell" x="' + (g.x + c * cell + 5) + '" y="' + (g.y + r * cell + 5) + '" width="' + (cell - 10) + '" height="' + (cell - 10) + '" rx="12"/>';
+        }
+      }
+      /* 水源与终点 */
+      var sc = centerOf(src.r, src.c), tc = centerOf(tgt.r, tgt.c);
+      bg += '<g class="fixed" data-cell="' + key(src.r, src.c) + '" transform="translate(' + sc.x + ' ' + sc.y + ')">' + sourceArt(cell) + '</g>';
+      bg += '<g class="fixed" id="linkTarget" data-cell="' + key(tgt.r, tgt.c) + '" transform="translate(' + tc.x + ' ' + tc.y + ')">' + targetArt(cell) + '</g>';
+      PH.Scene.set('Base', bg);
+
+      /* ---- 状态 ---- */
+      var placed = {};      // "r,c" -> { part, dirs }
+      var partDirs = {};    // part.id -> dirs
+      var connected = {};   // "r,c" -> true（已通水）
+
+      function dirsAt(r, c) {
+        var kk = key(r, c);
+        if (kk === key(src.r, src.c)) return src.dir;
+        if (kk === key(tgt.r, tgt.c)) return tgt.dir;
+        var p = placed[kk];
+        return p ? p.dirs : '';
+      }
+      function linked(a, b, dir) {
+        return dirsAt(a.r, a.c).indexOf(dir) >= 0 && dirsAt(b.r, b.c).indexOf(OPP[dir]) >= 0;
+      }
+      /* 从水源做一次广搜，标记所有连通的格子 */
+      function recompute() {
+        connected = {};
+        var q = [{ r: src.r, c: src.c }];
+        connected[key(src.r, src.c)] = true;
+        while (q.length) {
+          var cur = q.shift();
+          Object.keys(DIRS).forEach(function (d) {
+            var nr = cur.r + DIRS[d][0], nc = cur.c + DIRS[d][1];
+            if (!inGrid(nr, nc)) return;
+            var kk = key(nr, nc);
+            if (connected[kk]) return;
+            if (!linked(cur, { r: nr, c: nc }, d)) return;
+            connected[kk] = true;
+            q.push({ r: nr, c: nc });
+          });
+        }
+        /* 给连通的管子加绿色 */
+        Object.keys(placed).forEach(function (kk) {
+          placed[kk].part.el.classList.toggle('ok', !!connected[kk]);
+        });
+        /* 电路变体：接通后灯泡亮起来 */
+        var bulb = PH.$('#linkTarget');
+        if (bulb) bulb.classList.toggle('bulb-lit', !!connected[key(tgt.r, tgt.c)]);
+        return !!connected[key(tgt.r, tgt.c)];
+      }
+
+      /* ---- 零件盘上的管道 ---- */
+      var slots = PH.Drag.traySlots(pipes.length);
+      pipes.forEach(function (dirs, i) {
+        var part = PH.Drag.makePart({
+          id: 'pipe' + i, name: dirs,
+          art: pieceArt(dirs, cell), layer: 'over', z: i,
+          home: slots[i], anchor: 'origin', dragScale: 0.85
+        });
+        part.placeK = 1;
+        PH.Drag.addHitBox(part, cell, cell);
+        partDirs[part.id] = dirs;
+        PH.Drag.mount(part, i);
+      });
+
+      function cellAt(x, y) {
+        var c = Math.floor((x - g.x) / cell), r = Math.floor((y - g.y) / cell);
+        if (!inGrid(r, c)) return null;
+        var kk = key(r, c);
+        if (kk === key(src.r, src.c) || kk === key(tgt.r, tgt.c)) return null;   // 固定件不可占用
+        if (placed[kk]) return null;                                             // 已有管子
+        return { r: r, c: c };
+      }
+
+      PH.Drag.onBegin = function (part) {
+        /* 把已放置的管道取回零件盘 */
+        if (!part.snapped) return;
+        var kk = part.data.cellKey;
+        if (kk && placed[kk]) {
+          delete placed[kk];
+          part.data.cellKey = null;
+          part.el.classList.remove('snapped', 'ok');
+          part.snapped = false;
+          recompute();
+        }
+      };
+      PH.Drag.onHit = function (part, x, y) {
+        var c = cellAt(x, y);
+        return c ? { type: 'cell', cell: c } : null;
+      };
+      PH.Drag.onDrop = function (part, target) {
+        var kk = key(target.cell.r, target.cell.c);
+        placed[kk] = { part: part, dirs: partDirs[part.id] };
+        part.data.cellKey = kk;
+        var c = centerOf(target.cell.r, target.cell.c);
+        part.snapTo = { x: c.x, y: c.y };
+        part.placeK = 1;
+        return 'accept';
+      };
+      var placedCount = 0;
+      PH.Drag.onAccepted = function (part) {
+        placedCount++;
+        ctx.setProgress(placedCount, pipes.length);
+        if (recompute()) {
+          /* 接通了：让整条路径动起来 */
+          Object.keys(connected).forEach(function (kk) {
+            var p = placed[kk];
+            if (p) p.part.el.classList.add('flow');
+          });
+          setTimeout(function () { ctx.onWin(); }, 800);
+        }
+      };
+      ctx.setProgress(0, pipes.length);
+      this._recompute = recompute;
+      this._cell = cell;
+    },
+
+    hint: function () {
+      var lv = PH.currentLevel;
+      var src = lv.source;
+      var g = lv.grid;
+      /* 提示：从水源出发，照着已有管子往下接 */
+      var part = PH.Drag.parts.filter(function (p) { return !p.snapped; })[0];
+      if (!part) return;
+      var c = { x: g.x + src.c * g.cell + g.cell / 2, y: g.y + src.r * g.cell + g.cell / 2 };
+      PH.Drag.showHint(part);
+      var hint = PH.Scene.layers.Hint;
+      if (hint) {
+        hint.innerHTML = '<circle cx="' + c.x + '" cy="' + c.y + '" r="' + (g.cell * 0.55) + '" class="hint-ring"/>';
+      }
+    },
+
+    groupPreview: function (g) {
+      if (g.preview) {
+        var lvp = PH.Levels.get(g.preview);
+        if (lvp) return this.levelPreview(lvp);
+      }
+      var same = PH.Levels.byGroup(g.id).filter(function (l) { return l.pack === g.pack; });
+      var lv = same[0] || PH.Levels.byGroup(g.id)[0];
+      return lv ? this.levelPreview(lv) : '';
+    },
+    levelPreview: function (lv) {
+      if (!lv.source || !lv.target) return '';        // 不是本包的关卡
+      var g = lv.grid || { cols: 4, rows: 3, cell: 110, x: 320, y: 139 };
+      var T = PH.Parts.theme[lv.theme || 'blue'];
+      var out = '<svg viewBox="300 120 480 300">';
+      for (var r = 0; r < g.rows; r++) {
+        for (var c = 0; c < g.cols; c++) {
+          out += '<rect x="' + (g.x + c * g.cell + 5) + '" y="' + (g.y + r * g.cell + 5) + '" width="' + (g.cell - 10) + '" height="' + (g.cell - 10) + '" rx="12" fill="#fff" stroke="' + T.line + '" stroke-width="2.5"/>';
+        }
+      }
+      var sc = { x: g.x + lv.source.c * g.cell + g.cell / 2, y: g.y + lv.source.r * g.cell + g.cell / 2 };
+      var tc = { x: g.x + lv.target.c * g.cell + g.cell / 2, y: g.y + lv.target.r * g.cell + g.cell / 2 };
+      out += '<g transform="translate(' + sc.x + ' ' + sc.y + ')">' + PH.Parts.pipeSource(T, g.cell) + '</g>';
+      out += '<g transform="translate(' + tc.x + ' ' + tc.y + ')">' + PH.Parts.pipeTarget(T, g.cell) + '</g>';
+      /* 已接好的管道示意：沿解出的路径画三段 */
+      var path = [[lv.source.r, lv.source.c], [2, 1], [1, 1], [1, 2], [lv.target.r, lv.target.c]];
+      var dirs = ['E', 'WN', 'SE', 'EW', 'W'];
+      for (var i = 1; i < path.length - 1; i++) {
+        var cc = { x: g.x + path[i][1] * g.cell + g.cell / 2, y: g.y + path[i][0] * g.cell + g.cell / 2 };
+        out += '<g transform="translate(' + cc.x + ' ' + cc.y + ')">' + PH.Parts.pipe(T, dirs[i], g.cell) + '</g>';
+      }
+      out += '</svg>';
+      return out;
+    },
+    winPreview: function (lv) { return this.levelPreview(lv); },
+    slotPreview: function (lv) { return this.levelPreview(lv); },
+    slotSilhouette: function (lv) {
+      return '<svg viewBox="300 120 480 300" class="sil">' + this.levelPreview(lv) + '</svg>';
+    }
+  });
+})();
+
+</script>
+<script>
+/* =====================================================================
+ * packs/machine.js —— 机制包：机械传动（会动）
+ * 覆盖：M8 会动的机械拼装 + M7 因果链的直观版
+ *
+ * 玩法：机器上有几个固定的「轴座」（虚线圆圈），把齿轮拖到轴座上。
+ *       齿轮装对位置、并且和动力源或别的齿轮「咬合」时，整台机器真的会转起来。
+ *       —— 孩子能直接看到「我把零件装对了 → 机器动起来了」的因果关系。
+ *
+ * 约定：
+ *   - 放错（不是轴座 / 位置不对）安静回位，不给负面提示
+ *   - 没连上也不报错，只是「还没转起来」
+ *   - 咬合判定用「中心距 ≈ 两齿轮半径之和」，不用算齿形
+ * ===================================================================== */
+(function () {
+  'use strict';
+  var PH = window.PH = window.PH || {};
+
+  var SPIN = 'spin';
+
+  PH.Packs.register('machine', {
+    zh: '装齿轮', en: 'Gears',
+
+    create: function (ctx) {
+      var lv = ctx.level;
+      var T = PH.Parts.theme[lv.theme || 'blue'];
+      var sockets = lv.sockets || [];      // 轴座：{ id, x, y, r, kind: 'gear'|'motor'|'bulb'|'battery' }
+      var gears = lv.gears || [];          // 可拖拽的齿轮：{ id, r, teeth, art? }
+      var self = this;
+
+      /* ---- 机器底图：轴座画成虚线圆圈（虚位以待） ---- */
+      var bg = sockets.map(function (s) {
+        var rr = s.r || 60;
+        var inner = '';
+        if (s.kind === 'motor') inner = PH.Parts.motor(T, rr * 0.78);   // 与齿轮绘制半径一致，咬合时才真的贴上
+        else if (s.kind === 'bulb') inner = PH.Parts.bulb(T, rr * 0.66);
+        else if (s.kind === 'battery') inner = PH.Parts.battery(T, rr * 0.62);
+        return '<g class="socket" data-socket="' + s.id + '">' +
+          '<circle class="socket-ring" cx="' + s.x + '" cy="' + s.y + '" r="' + rr + '" fill="#FFFDF7" stroke="' + T.line + '" stroke-width="3.5" stroke-dasharray="9 7"/>' +
+          /* 固定件的图形是以原点为中心画的，必须平移到轴座位置 */
+          (inner ? '<g transform="translate(' + s.x + ' ' + s.y + ')">' + inner + '</g>' : '') +
+          '<text class="zone-label" x="' + s.x + '" y="' + (s.y + rr + 26) + '" style="font-size:22px">' +
+          (s.label ? s.label[PH.S.lang === 'en' ? 'en' : 'zh'] : '') + '</text></g>';
+      }).join('');
+      PH.Scene.set('Base', bg);
+
+      /* ---- 可拖拽的齿轮 ---- */
+      var slots = PH.Drag.traySlots(gears.length);
+      gears.forEach(function (g, i) {
+        var r = g.r || 56;
+        var art = '<g class="gear-body">' + (g.art || PH.Parts.gear(T, r * 0.78, g.teeth || 10)) + '</g>';
+        var part = PH.Drag.makePart({
+          id: g.id, name: g.name || '齿轮',
+          art: art, layer: 'over', z: i, home: slots[i],
+          anchor: 'origin', dragScale: 0.9
+        });
+        part.placeK = 1;
+        part.data.gearId = g.id;
+        part.data.r = r;
+        PH.Drag.addHitBox(part, r * 2.1, r * 2.1);
+        PH.Drag.mount(part, i);
+      });
+
+      /* ---- 咬合判定：两个齿轮中心距 ≈ 「有效半径」之和 ----
+         有效半径 = 齿轮实际画出来的大小（r * 0.78）；
+         轴座圈的半径 s.r 就等于该轴座上齿轮的有效半径，
+         这样「装上去看起来是咬合的」和「判定为咬合」是同一件事。 */
+      var DRAW = 0.78;
+      function meshed(a, b) {
+        var d = PH.dist(a.x, a.y, b.x, b.y);
+        var sum = (a.rr + b.rr) * 0.95;      // 留一点容差
+        return Math.abs(d - sum) < 13;
+      }
+
+      /* 已经装好的齿轮（按轴座记录） */
+      var mounted = {};     // socketId -> { part, rr, x, y }
+      var powered = false;  // 动力源是否带动了齿轮
+
+      function socketsOfKind(kind) {
+        return sockets.filter(function (s) { return s.kind === kind; });
+      }
+      /* 从动力源出发广搜，看哪些齿轮被带动了 */
+      function recompute() {
+        var reach = {};
+        var q = [];
+        /* 电机是画在底图上的固定件，不需要「装」，它本身就是动力源 */
+        socketsOfKind('motor').forEach(function (s) {
+          reach[s.id] = true;
+          q.push({ x: s.x, y: s.y, rr: s.r || 46, socketId: s.id });
+        });
+        var list = Object.keys(mounted).map(function (k) {
+          var m = mounted[k]; m.socketId = k; return m;
+        });
+        while (q.length) {
+          var cur = q.shift();
+          list.forEach(function (o) {
+            if (reach[o.socketId]) return;
+            if (meshed(cur, o)) { reach[o.socketId] = true; q.push(o); }
+          });
+        }
+        powered = Object.keys(reach).length > 1;
+        /* 装上齿轮的轴座高亮 */
+        sockets.forEach(function (s) {
+          var g = PH.$('.socket[data-socket="' + s.id + '"]');
+          if (!g) return;
+          var on = !!mounted[s.id];
+          g.classList.toggle('filled', on);
+          g.classList.toggle('running', on && !!reach[s.id] && s.kind !== 'motor');
+        });
+        /* 被带动的齿轮转起来 */
+        PH.Drag.parts.forEach(function (p) {
+          var kk = p.data.socketId;
+          if (!kk || !mounted[kk]) return;
+          p.el.classList.toggle('running', !!reach[kk]);
+        });
+        return powered;
+      }
+
+      /* ---- 拖放判定 ---- */
+      function socketAt(x, y) {
+        for (var i = 0; i < sockets.length; i++) {
+          var s = sockets[i];
+          if (s.kind !== 'gear') continue;         // 只有齿轮轴座能放齿轮
+          if (mounted[s.id]) continue;               // 已被占用
+          if (PH.dist(x, y, s.x, s.y) <= (s.r || 46) * 1.25) return s;
+        }
+        return null;
+      }
+
+      PH.Drag.onHit = function (part, x, y) {
+        var s = socketAt(x, y);
+        return s ? { type: 'socket', socket: s } : null;
+      };
+      PH.Drag.onDrop = function (part, target) {
+        var s = target.socket;
+        /* 齿轮画出来的大小要和轴座圈差不多，才装得下 */
+        var want = s.r || 46;
+        if (Math.abs(part.data.r * DRAW - want) > 10) return 'wait';
+        mounted[s.id] = { part: part, rr: part.data.r * DRAW, x: s.x, y: s.y };
+        part.data.socketId = s.id;
+        part.snapTo = { x: s.x, y: s.y };
+        part.placeK = 1;
+        return 'accept';
+      };
+      PH.Drag.onBegin = function (part) {
+        /* 把装好的齿轮取下来 */
+        if (!part.snapped) return;
+        var kk = part.data.socketId;
+        if (kk && mounted[kk]) {
+          delete mounted[kk];
+          part.data.socketId = null;
+          part.el.classList.remove('snapped', 'running');
+          part.snapped = false;
+          recompute();
+        }
+      };
+
+      var placed = 0;
+      PH.Drag.onAccepted = function (part) {
+        placed++;
+        ctx.setProgress(placed, gears.length);
+        recompute();
+        /* 全部装好且真的转起来了 → 通关 */
+        if (mountedCount() === gears.length && powered) {
+          setTimeout(function () { ctx.onWin(); }, 900);
+        }
+      };
+      function mountedCount() { return Object.keys(mounted).length; }
+      ctx.setProgress(0, gears.length);
+      this._recompute = recompute;
+      this._mounted = mounted;
+    },
+
+    hint: function () {
+      var lv = PH.currentLevel;
+      var sockets = lv.sockets || [];
+      var gears = lv.gears || [];
+      /* 找一个还没装上的、还没被别的齿轮占用的轴座 */
+      for (var i = 0; i < sockets.length; i++) {
+        var s = sockets[i];
+        if (s.kind !== 'gear') continue;
+        var used = false;
+        for (var j = 0; j < gears.length; j++) {
+          var p = PH.Drag.parts.filter(function (x) { return x.data.gearId === gears[j].id; })[0];
+          if (p && p.data.socketId === s.id) used = true;
+        }
+        if (used) continue;
+        PH.Drag.showHintAt(s.x, s.y, (s.r || 60) * 0.95);
+        PH.showHintText(PH.t().hintText, true);
+        PH.AudioSys.hint();
+        PH.VoiceSys.say('hint_voice');
+        setTimeout(function () { PH.showHintText(null, false); }, 2600);
+        return;
+      }
+    },
+
+    groupPreview: function (g) {
+      if (g.preview) {
+        var lvp = PH.Levels.get(g.preview);
+        if (lvp) return this.levelPreview(lvp);
+      }
+      var same = PH.Levels.byGroup(g.id).filter(function (l) { return l.pack === g.pack; });
+      var lv = same[0] || PH.Levels.byGroup(g.id)[0];
+      return lv ? this.levelPreview(lv) : '';
+    },
+    levelPreview: function (lv) {
+      var T = PH.Parts.theme[lv.theme || 'blue'];
+      var out = '<svg viewBox="230 130 620 350">';
+      (lv.sockets || []).forEach(function (s) {
+        out += '<circle cx="' + s.x + '" cy="' + s.y + '" r="' + (s.r || 60) + '" fill="#FFFDF7" stroke="' + T.line + '" stroke-width="3"/>';
+        if (s.kind === 'motor') out += '<g transform="translate(' + s.x + ' ' + s.y + ')">' + PH.Parts.motor(T, (s.r || 46) * 0.78) + '</g>';
+      });
+      (lv.gears || []).forEach(function (g, i) {
+        var r = g.r || 56;
+        out += '<g transform="translate(' + (300 + i * 130) + ' 430) scale(0.85)">' +
+          (g.art || PH.Parts.gear(T, r * 0.78, g.teeth || 10)) + '</g>';
+      });
+      out += '</svg>';
+      return out;
+    },
+    winPreview: function (lv) {
+      var T = PH.Parts.theme[lv.theme || 'blue'];
+      var out = '<svg viewBox="230 130 620 350">';
+      (lv.sockets || []).forEach(function (s) {
+        out += '<circle cx="' + s.x + '" cy="' + s.y + '" r="' + (s.r || 60) + '" fill="#FFFDF7" stroke="' + T.line + '" stroke-width="3"/>';
+      });
+      (lv.gears || []).forEach(function (g, i) {
+        var r = g.r || 56;
+        out += '<g transform="translate(' + (300 + i * 130) + ' 430) scale(0.85)">' +
+          (g.art || PH.Parts.gear(T, r * 0.78, g.teeth || 10)) + '</g>';
+      });
+      out += '</svg>';
+      return out;
+    },
+    slotPreview: function (lv) { return this.winPreview(lv); },
+    slotSilhouette: function (lv) {
+      return '<svg viewBox="230 130 620 350" class="sil">' + this.levelPreview(lv) + '</svg>';
+    }
+  });
+})();
+
+</script>
+<script>
+/* =====================================================================
+ * packs/sense.js —— 机制包：感官 / 视觉推理
+ * 覆盖：M6 影子配对 + M11 声音配对 + M12 触感盲猜 + 情绪识别
+ *
+ * 两种模式：
+ *   mode='match'（默认）给一个剪影，从候选里点出原形 → 视觉推理
+ *   mode='emotion' 给一个情境图标，从候选里点出对应表情 → 情绪识别
+ *
+ * 约定：选错不给任何负面文字，只让卡片轻轻晃一下；选对立刻通关。
+ * ===================================================================== */
+(function () {
+  'use strict';
+  var PH = window.PH = window.PH || {};
+
+  PH.Packs.register('sense', {
+    zh: '看一看', en: 'Look',
+
+    create: function (ctx) {
+      var lv = ctx.level;
+      var mode = lv.mode || 'match';
+      var en = PH.S.lang === 'en';
+      var prompt = lv.prompt ? lv.prompt[en ? 'en' : 'zh'] : PH.t().shadowHint;
+
+      /* ---- 中间区域：剪影 或 情境图标 ---- */
+      if (mode === 'emotion') {
+        /* 情境图标放在文字下方、候选卡片上方，别被卡片遮住 */
+        PH.Scene.set('Base',
+          '<text class="zone-label" x="540" y="104" style="font-size:26px">' + prompt + '</text>' +
+          '<g transform="translate(540 232) scale(1.4)">' + PH.Art.item(lv.scene) + '</g>');
+      } else {
+        PH.Scene.set('Base',
+          '<text class="zone-label" x="540" y="102" style="font-size:30px">' + prompt + '</text>' +
+          '<g transform="translate(540 268) scale(1.5)">' + PH.Parts.silhouette(PH.Art.item(lv.target)) + '</g>');
+      }
+
+      /* ---- 下方候选：HTML 按钮，天然支持点击与触屏 ---- */
+      var host = PH.$('#packOpts');
+      if (host) {
+        host.innerHTML = '';
+        host.style.display = 'flex';
+        (lv.options || []).forEach(function (oid) {
+          var b = PH.el('button', 'opt');
+          b.innerHTML = '<svg viewBox="-90 -90 180 180">' + PH.Art.item(oid) + '</svg>';
+          b.setAttribute('aria-label', oid);
+          b.addEventListener('click', function () {
+            PH.AudioSys.init(); PH.AudioSys.click();
+            if (oid === lv.target) {
+              b.classList.add('picked');
+              PH.AudioSys.snap();
+              PH.VoiceSys.encourage();
+              setTimeout(function () { ctx.onWin(); }, 450);
+            } else {
+              /* 选错：只是轻轻晃一下，不给任何负面反馈 */
+              b.classList.add('shake');
+              setTimeout(function () { b.classList.remove('shake'); }, 600);
+            }
+          });
+          host.appendChild(b);
+        });
+      }
+      ctx.setProgress(0, 1);
+    },
+
+    hint: function () {
+      PH.showHintText(PH.t().shadowHint, true);
+      PH.AudioSys.hint();
+      PH.VoiceSys.say('hint_voice');
+      setTimeout(function () { PH.showHintText(null, false); }, 2600);
+    },
+
+    groupPreview: function (g) {
+      if (g.preview) {
+        var lvp = PH.Levels.get(g.preview);
+        if (lvp) return this.levelPreview(lvp);
+      }
+      var same = PH.Levels.byGroup(g.id).filter(function (l) { return l.pack === g.pack; });
+      var lv = same[0] || PH.Levels.byGroup(g.id)[0];
+      return lv ? this.levelPreview(lv) : '';
+    },
+    levelPreview: function (lv) {
+      var scene = lv.mode === 'emotion'
+        ? '<g transform="translate(540 250) scale(0.9)">' + PH.Art.item(lv.scene) + '</g>'
+        : '<g transform="translate(540 250) scale(0.9)">' + PH.Parts.silhouette(PH.Art.item(lv.target)) + '</g>';
+      var opts = (lv.options || []).map(function (o, i) {
+        return '<g transform="translate(' + (300 + i * 120) + ' 320) scale(0.72)">' + PH.Art.item(o) + '</g>';
+      }).join('');
+      return '<svg viewBox="180 180 700 260">' + scene + opts + '</svg>';
+    },
+    winPreview: function (lv) {
+      var scene = lv.mode === 'emotion'
+        ? '<g transform="translate(540 250) scale(0.9)">' + PH.Art.item(lv.scene) + '</g>'
+        : '<g transform="translate(540 250) scale(0.9)">' + PH.Art.item(lv.target) + '</g>';
+      var opts = (lv.options || []).map(function (o, i) {
+        return '<g transform="translate(' + (300 + i * 120) + ' 320) scale(0.72)">' + PH.Art.item(o) + '</g>';
+      }).join('');
+      return '<svg viewBox="180 180 700 260">' + scene + opts + '</svg>';
+    },
+    slotPreview: function (lv) { return this.winPreview(lv); },
+    slotSilhouette: function (lv) {
+      return '<svg viewBox="180 180 700 260" class="sil">' + this.levelPreview(lv) + '</svg>';
+    },
+    relabel: function () {
+      var host = PH.$('#packOpts');
+      if (host) host.style.display = 'flex';
+    }
+  });
+})();
+
+</script>
+<script>
+/* =====================================================================
+ * levels/groups.js —— 玩法分组（门户分组入口）
+ * 纯 JSON 兼容数据：tools/gen_audio.py 会直接解析本目录下的 *.js
+ * ===================================================================== */
+PH.Groups.registerAll([
+  {
+    "id": "transport",
+    "pack": "snap",
+    "theme": "yellow",
+    "title": { "zh": "交通工具", "en": "Vehicles" },
+    "preview": "transport-car"
+  },
+  {
+    "id": "animal",
+    "pack": "snap",
+    "theme": "blue",
+    "title": { "zh": "动物拼装", "en": "Animal Build" },
+    "preview": "snap-whale"
+  },
+  {
+    "id": "logic",
+    "pack": "place",
+    "theme": "green",
+    "title": { "zh": "分类小站", "en": "Sorting Stop" }
+  },
+  {
+    "id": "pattern",
+    "pack": "place",
+    "theme": "purple",
+    "title": { "zh": "找规律", "en": "Find the Pattern" },
+    "preview": "pattern-abab"
+  },
+  {
+    "id": "count",
+    "pack": "place",
+    "theme": "blue",
+    "title": { "zh": "数一数", "en": "Count Them" },
+    "preview": "count-apple"
+  },
+  {
+    "id": "observe",
+    "pack": "sense",
+    "theme": "yellow",
+    "title": { "zh": "影子配对", "en": "Shadow Match" }
+  },
+  {
+    "id": "body",
+    "pack": "sense",
+    "theme": "orange",
+    "title": { "zh": "身体情绪", "en": "Body & Feelings" },
+    "preview": "emotion-rain"
+  },
+  {
+    "id": "cause",
+    "pack": "link",
+    "theme": "orange",
+    "title": { "zh": "接通水管", "en": "Connect the Pipe" }
+  },
+  {
+    "id": "create",
+    "pack": "free",
+    "theme": "purple",
+    "title": { "zh": "自由拼贴", "en": "Free Collage" }
+  }
+]);
+
+</script>
+<script>
+/* =====================================================================
+ * levels/snap.js —— 吸附拼装类关卡（snap 机制包）
+ * 纯 JSON 兼容数据：tools/gen_audio.py 会直接解析本目录下的 *.js
+ * ===================================================================== */
+PH.Levels.registerAll([
+  {
+    "id": "snap-whale",
+    "pack": "snap",
+    "group": "animal",
+    "art": "snap-whale",
+    "theme": "blue",
+    "sticker": "whale",
+    "anim": "float",
+    "title": { "zh": "拼小鲸鱼", "en": "Build a Whale" },
+    "voice": {
+      "name": { "zh": "小鲸鱼", "en": "whale" },
+      "intro": { "zh": "鲸鱼住在海里，它用尾巴轻轻摆动往前游。", "en": "Whales live in the sea and swim with their tails." }
+    }
+  }
+]);
+
+</script>
+<script>
+/* =====================================================================
+ * levels/transport.js —— 交通工具类关卡（snap 机制包）
+ * 纯 JSON 兼容数据：tools/gen_audio.py 会直接解析本目录下的 *.js
+ *
+ * 这 7 关原属独立的单文件游戏 games/vehicle-puzzle/（已冻结），
+ * 2026-12-09 迁入新壳：
+ *   - 图形定义 → shared/art.transport.js（由 tools/migrate_transport.py 从老游戏提取）
+ *   - 关卡数据 → 本文件
+ *   - 语音 → 沿用老游戏已生成的 mp3（老 pass_/intro_ 文件名 → 新 name_/intro_ 约定）
+ *
+ * art 字段指向 shared/art.js 注册的图形 id（transport-car 等）。
+ * 坐标系与老游戏完全一致（art 坐标即最终位置），拼装手感不变。
+ * ===================================================================== */
+PH.Levels.registerAll([
+  {
+    "id": "transport-car",
+    "pack": "snap",
+    "group": "transport",
+    "art": "transport-car",
+    "theme": "yellow",
+    "sticker": "car",
+    "anim": "hop",
+    "title": { "zh": "拼小汽车", "en": "Build a Car" },
+    "voice": {
+      "name": { "zh": "小汽车", "en": "Little Car" },
+      "intro": { "zh": "小汽车可以载着我们出门游玩。", "en": "A little car takes us out to play." }
+    }
+  },
+  {
+    "id": "transport-taxi",
+    "pack": "snap",
+    "group": "transport",
+    "art": "transport-taxi",
+    "theme": "yellow",
+    "sticker": "taxi",
+    "anim": "hop",
+    "title": { "zh": "拼出租车", "en": "Build a Taxi" },
+    "voice": {
+      "name": { "zh": "出租车", "en": "Taxi" },
+      "intro": { "zh": "出租车可以接送乘客去目的地。", "en": "A taxi takes passengers where they want to go." }
+    }
+  },
+  {
+    "id": "transport-ship",
+    "pack": "snap",
+    "group": "transport",
+    "art": "transport-ship",
+    "theme": "blue",
+    "sticker": "ship",
+    "anim": "float",
+    "title": { "zh": "拼轮船", "en": "Build a Ship" },
+    "voice": {
+      "name": { "zh": "轮船", "en": "Ship" },
+      "intro": { "zh": "轮船可以在大海上航行。", "en": "A ship sails across the sea." }
+    }
+  },
+  {
+    "id": "transport-plane",
+    "pack": "snap",
+    "group": "transport",
+    "art": "transport-plane",
+    "theme": "cyan",
+    "sticker": "plane",
+    "anim": "float",
+    "title": { "zh": "拼飞机", "en": "Build an Airplane" },
+    "voice": {
+      "name": { "zh": "飞机", "en": "Airplane" },
+      "intro": { "zh": "飞机可以带着大家在天上飞行。", "en": "An airplane carries everyone in the sky." }
+    }
+  },
+  {
+    "id": "transport-truck",
+    "pack": "snap",
+    "group": "transport",
+    "art": "transport-truck",
+    "theme": "red",
+    "sticker": "truck",
+    "anim": "sway",
+    "title": { "zh": "拼消防车", "en": "Build a Fire Truck" },
+    "voice": {
+      "name": { "zh": "消防车", "en": "Fire Truck" },
+      "intro": { "zh": "消防车可以帮助消防员灭火救人。", "en": "A fire truck helps firefighters put out fires." }
+    }
+  },
+  {
+    "id": "transport-police",
+    "pack": "snap",
+    "group": "transport",
+    "art": "transport-police",
+    "theme": "blue",
+    "sticker": "police",
+    "anim": "sway",
+    "title": { "zh": "拼警车", "en": "Build a Police Car" },
+    "voice": {
+      "name": { "zh": "警车", "en": "Police Car" },
+      "intro": { "zh": "警车可以帮助警察叔叔维护秩序。", "en": "A police car helps officers keep order." }
+    }
+  },
+  {
+    "id": "transport-lorry",
+    "pack": "snap",
+    "group": "transport",
+    "art": "transport-lorry",
+    "theme": "orange",
+    "sticker": "lorry",
+    "anim": "drive",
+    "title": { "zh": "拼货车", "en": "Build a Cargo Truck" },
+    "voice": {
+      "name": { "zh": "货车", "en": "Cargo Truck" },
+      "intro": { "zh": "货车可以运送很多货物。", "en": "A cargo truck carries lots of goods." }
+    }
+  }
+]);
+
+</script>
+<script>
+/* =====================================================================
+ * levels/place.js —— 区域投放类关卡（place 机制包）
+ * 纯 JSON 兼容数据：tools/gen_audio.py 会直接解析本目录下的 *.js
+ * ===================================================================== */
+PH.Levels.registerAll([
+  {
+    "id": "place-sort",
+    "pack": "place",
+    "group": "logic",
+    "theme": "green",
+    "sticker": "sort",
+    "anim": "hop",
+    "title": { "zh": "分类小站", "en": "Sorting Stop" },
+    "voice": {
+      "name": { "zh": "分类小站", "en": "Sorting Stop" },
+      "intro": { "zh": "想一想，这个东西该住进哪个篮子呢？", "en": "Think about it. Which basket does this one belong to?" }
+    },
+    "zones": [
+      { "id": "fruit", "type": "bin", "x": 350, "y": 300, "w": 150, "h": 180, "label": { "zh": "水果", "en": "Fruit" }, "accept": ["apple", "banana"] },
+      { "id": "animal", "type": "bin", "x": 540, "y": 300, "w": 150, "h": 180, "label": { "zh": "动物", "en": "Animals" }, "accept": ["cat", "fish"] },
+      { "id": "vehicle", "type": "bin", "x": 730, "y": 300, "w": 150, "h": 180, "label": { "zh": "交通工具", "en": "Vehicles" }, "accept": ["miniCar", "bus"] }
+    ],
+    "items": [
+      { "id": "apple" },
+      { "id": "banana" },
+      { "id": "cat" },
+      { "id": "fish" },
+      { "id": "miniCar" },
+      { "id": "bus" }
+    ]
+  }
+]);
+
+</script>
+<script>
+/* =====================================================================
+ * levels/pattern.js —— 规律补全类关卡（place 机制包，zone.type = 'seq'）
+ * 纯 JSON 兼容数据：tools/gen_audio.py 会直接解析本目录下的 *.js
+ *
+ * 序列槽 slots[]：有 item 的是已给出的图案（固定），
+ *                 没有 item 的是空槽（显示 ?），accept 声明该槽该放哪一类。
+ * ===================================================================== */
+PH.Levels.registerAll([
+  {
+    "id": "pattern-abab",
+    "pack": "place",
+    "group": "pattern",
+    "theme": "purple",
+    "sticker": "pattern",
+    "anim": "hop",
+    "title": { "zh": "找规律", "en": "Find the Pattern" },
+    "voice": {
+      "name": { "zh": "找规律", "en": "Find the Pattern" },
+      "intro": { "zh": "看一看前面是怎么排的，猜猜最后该放哪一个。", "en": "Look at how they are lined up. What comes next?" }
+    },
+    "zones": [
+      {
+        "id": "row1",
+        "type": "seq",
+        "x": 540,
+        "y": 300,
+        "h": 190,
+        "label": { "zh": "红黄红黄……下一个是谁？", "en": "Red, yellow, red, yellow..." },
+        "slots": [
+          { "slotId": "s1", "x": 250, "y": 300, "item": "apple", "accept": ["apple"] },
+          { "slotId": "s2", "x": 395, "y": 300, "item": "lemon", "accept": ["lemon"] },
+          { "slotId": "s3", "x": 540, "y": 300, "item": "apple", "accept": ["apple"] },
+          { "slotId": "s4", "x": 685, "y": 300, "item": "lemon", "accept": ["lemon"] },
+          { "slotId": "s5", "x": 830, "y": 300, "accept": ["apple"] }
+        ]
+      }
+    ],
+    "items": [
+      { "id": "cand-apple", "kind": "apple", "art": "apple" },
+      { "id": "cand-lemon", "kind": "lemon", "art": "lemon" },
+      { "id": "cand-berry", "kind": "berry", "art": "berry" }
+    ]
+  },
+  {
+    "id": "pattern-aabb",
+    "pack": "place",
+    "group": "pattern",
+    "theme": "cyan",
+    "sticker": "pattern",
+    "anim": "sway",
+    "title": { "zh": "接着排", "en": "Keep the Pattern" },
+    "voice": {
+      "name": { "zh": "接着排", "en": "Keep the Pattern" },
+      "intro": { "zh": "它们两个两个一组，找出规律就很简单。", "en": "They come in twos. Find the rule and it gets easy." }
+    },
+    "zones": [
+      {
+        "id": "row1",
+        "type": "seq",
+        "x": 540,
+        "y": 300,
+        "h": 190,
+        "label": { "zh": "圆圆方方，圆圆方方……", "en": "Round, square, round, square..." },
+        "slots": [
+          { "slotId": "s1", "x": 250, "y": 300, "item": "dot", "accept": ["dot"] },
+          { "slotId": "s2", "x": 395, "y": 300, "item": "square", "accept": ["square"] },
+          { "slotId": "s3", "x": 540, "y": 300, "item": "dot", "accept": ["dot"] },
+          { "slotId": "s4", "x": 685, "y": 300, "item": "square", "accept": ["square"] },
+          { "slotId": "s5", "x": 830, "y": 300, "accept": ["dot"] }
+        ]
+      }
+    ],
+    "items": [
+      { "id": "cand-dot", "kind": "dot", "art": "dot" },
+      { "id": "cand-square", "kind": "square", "art": "square" },
+      { "id": "cand-heart", "kind": "heart", "art": "heart" }
+    ]
+  }
+]);
+
+</script>
+<script>
+/* =====================================================================
+ * levels/count.js —— 数量配对类关卡（place 机制包，zone.type = 'count'）
+ * 纯 JSON 兼容数据：tools/gen_audio.py 会直接解析本目录下的 *.js
+ *
+ * 数量区：区里要放满 need 个同类物品；countArt 指定区里显示的小图标。
+ * ===================================================================== */
+PH.Levels.registerAll([
+  {
+    "id": "count-apple",
+    "pack": "place",
+    "group": "count",
+    "theme": "green",
+    "sticker": "count",
+    "anim": "hop",
+    "title": { "zh": "数一数", "en": "Count Them" },
+    "voice": {
+      "name": { "zh": "数一数", "en": "Count Them" },
+      "intro": { "zh": "数一数要放几个，把苹果放进篮子里。", "en": "Count how many, then put the apples in the basket." }
+    },
+    "zones": [
+      {
+        "id": "basket",
+        "type": "count",
+        "x": 540,
+        "y": 300,
+        "w": 250,
+        "h": 230,
+        "need": 3,
+        "countArt": "apple",
+        "label": { "zh": "苹果篮子", "en": "Apple Basket" },
+        "accept": ["apple"]
+      }
+    ],
+    "items": [
+      { "id": "a1", "kind": "apple", "art": "apple" },
+      { "id": "a2", "kind": "apple", "art": "apple" },
+      { "id": "a3", "kind": "apple", "art": "apple" },
+      { "id": "a4", "kind": "apple", "art": "apple" }
+    ]
+  },
+  {
+    "id": "count-fish",
+    "pack": "place",
+    "group": "count",
+    "theme": "blue",
+    "sticker": "count",
+    "anim": "float",
+    "title": { "zh": "喂小鱼", "en": "Feed the Fish" },
+    "voice": {
+      "name": { "zh": "喂小鱼", "en": "Feed the Fish" },
+      "intro": { "zh": "小鱼肚子饿了，数数要喂几条小鱼。", "en": "The fish are hungry. Count how many fish to feed." }
+    },
+    "zones": [
+      {
+        "id": "pond",
+        "type": "count",
+        "x": 540,
+        "y": 300,
+        "w": 250,
+        "h": 230,
+        "need": 4,
+        "countArt": "fish",
+        "label": { "zh": "小池塘", "en": "Pond" },
+        "accept": ["fish"]
+      }
+    ],
+    "items": [
+      { "id": "f1", "kind": "fish", "art": "fish" },
+      { "id": "f2", "kind": "fish", "art": "fish" },
+      { "id": "f3", "kind": "fish", "art": "fish" },
+      { "id": "f4", "kind": "fish", "art": "fish" },
+      { "id": "f5", "kind": "fish", "art": "fish" }
+    ]
+  }
+]);
+
+</script>
+<script>
+/* =====================================================================
+ * levels/body.js —— 身体与情绪类关卡（自我认知 + 情绪识别）
+ * 纯 JSON 兼容数据：tools/gen_audio.py 会直接解析本目录下的 *.js
+ *
+ *   snap-body        snap 包：拼出自己的身体（头 / 左右手 / 左右脚），认识身体结构
+ *   emotion-*        sense 包 mode='emotion'：给情境，选对应表情
+ * ===================================================================== */
+PH.Levels.registerAll([
+  {
+    "id": "snap-body",
+    "pack": "snap",
+    "group": "body",
+    "art": "snap-body",
+    "theme": "orange",
+    "sticker": "body",
+    "anim": "sway",
+    "title": { "zh": "拼出我自己", "en": "Build Me" },
+    "voice": {
+      "name": { "zh": "拼出我自己", "en": "Build Me" },
+      "intro": { "zh": "看看你身上都有什么，把它们拼起来吧。", "en": "Look at your body. Let's put it all together." }
+    }
+  },
+  {
+    "id": "emotion-rain",
+    "pack": "sense",
+    "mode": "emotion",
+    "group": "body",
+    "theme": "blue",
+    "sticker": "sad",
+    "anim": "sway",
+    "title": { "zh": "表情配对", "en": "How Do You Feel?" },
+    "prompt": { "zh": "下雨了不能出去玩，宝宝心里是什么感觉？", "en": "It is raining and you cannot go out. How does the baby feel?" },
+    "voice": {
+      "name": { "zh": "表情配对", "en": "How Do You Feel?" },
+      "intro": { "zh": "下雨了不能出去玩，宝宝心里是什么感觉呢？", "en": "It is raining and you cannot go out. How do you feel?" }
+    },
+    "scene": "rainy",
+    "target": "faceSad",
+    "options": ["faceSad", "faceHappy", "faceAngry", "faceSurprised"]
+  },
+  {
+    "id": "emotion-gift",
+    "pack": "sense",
+    "mode": "emotion",
+    "group": "body",
+    "theme": "pink",
+    "sticker": "happy",
+    "anim": "hop",
+    "title": { "zh": "收到礼物", "en": "A Present for You" },
+    "prompt": { "zh": "打开礼物盒，是你最喜欢的玩具，是什么表情？", "en": "Open the present! What does the face look like?" },
+    "voice": {
+      "name": { "zh": "收到礼物", "en": "A Present for You" },
+      "intro": { "zh": "打开礼物盒，里面有你最喜欢的玩具，是什么表情？", "en": "Open the present. What does your face look like?" }
+    },
+    "scene": "gift",
+    "target": "faceHappy",
+    "options": ["faceHappy", "faceSad", "faceSleepy", "faceAngry"]
+  },
+  {
+    "id": "emotion-bed",
+    "pack": "sense",
+    "mode": "emotion",
+    "group": "body",
+    "theme": "purple",
+    "sticker": "sleepy",
+    "anim": "float",
+    "title": { "zh": "该睡觉啦", "en": "Time for Bed" },
+    "prompt": { "zh": "天黑了，要上小床睡觉啦，是什么表情？", "en": "It is dark. Time for bed. Which face is that?" },
+    "voice": {
+      "name": { "zh": "该睡觉啦", "en": "Time for Bed" },
+      "intro": { "zh": "天黑了，要上小床睡觉啦，是什么表情？", "en": "It is dark outside. Time for bed. Which face is that?" }
+    },
+    "scene": "bed",
+    "target": "faceSleepy",
+    "options": ["faceSleepy", "faceHappy", "faceSad", "faceSurprised"]
+  },
+  {
+    "id": "emotion-proud",
+    "pack": "sense",
+    "mode": "emotion",
+    "group": "body",
+    "theme": "yellow",
+    "sticker": "surprised",
+    "anim": "hop",
+    "title": { "zh": "做到啦", "en": "You Did It!" },
+    "prompt": { "zh": "哇！好漂亮的一颗小星星！是什么表情？", "en": "Wow! What a pretty little star! Which face is that?" },
+    "voice": {
+      "name": { "zh": "做到啦", "en": "You Did It!" },
+      "intro": { "zh": "哇！好漂亮的一颗小星星！是什么表情？", "en": "Wow! What a pretty little star! Which face is that?" }
+    },
+    "scene": "star",
+    "target": "faceSurprised",
+    "options": ["faceSurprised", "faceSad", "faceSleepy", "faceAngry"]
+  }
+]);
+
+</script>
+<script>
+/* =====================================================================
+ * levels/machine.js —— 机械传动类关卡（machine 机制包）
+ * 纯 JSON 兼容数据：tools/gen_audio.py 会直接解析本目录下的 *.js
+ *
+ * sockets：机器上的固定位置（虚线圈 = 待装）
+ *   kind='motor'  电机（动力源，装上就带动齿轮）
+ *   kind='gear'   齿轮轴座（可放齿轮）
+ * gears：可拖拽的齿轮，r 是半径，teeth 是齿数
+ * ===================================================================== */
+PH.Levels.registerAll([
+  {
+    "id": "machine-gear",
+    "pack": "machine",
+    "group": "cause",
+    "theme": "blue",
+    "sticker": "gear",
+    "anim": "sway",
+    "title": { "zh": "装上齿轮", "en": "Fit the Gears" },
+    "voice": {
+      "name": { "zh": "装上齿轮", "en": "Fit the Gears" },
+      "intro": { "zh": "把齿轮装到轴上，让机器动起来。", "en": "Put the gears on their axles and make the machine move." }
+    },
+    "sockets": [
+      { "id": "m1", "kind": "motor", "x": 300, "y": 300, "r": 46, "label": { "zh": "电机", "en": "Motor" } },
+      { "id": "s1", "kind": "gear", "x": 385, "y": 300, "r": 46 },
+      { "id": "s2", "kind": "gear", "x": 468, "y": 300, "r": 46 }
+    ],
+    "gears": [
+      { "id": "g1", "r": 59, "teeth": 10 },
+      { "id": "g2", "r": 59, "teeth": 10 }
+    ]
+  },
+  {
+    "id": "machine-ladder",
+    "pack": "machine",
+    "group": "cause",
+    "theme": "orange",
+    "sticker": "gear",
+    "anim": "hop",
+    "title": { "zh": "转动的机器", "en": "The Spinning Machine" },
+    "voice": {
+      "name": { "zh": "转动的机器", "en": "The Spinning Machine" },
+      "intro": { "zh": "齿轮要一个挨着一个咬合，才转得起来。", "en": "The gears need to mesh with each other to spin." }
+    },
+    "sockets": [
+      { "id": "m1", "kind": "motor", "x": 250, "y": 330, "r": 43, "label": { "zh": "电机", "en": "Motor" } },
+      { "id": "s1", "kind": "gear", "x": 329, "y": 330, "r": 43 },
+      { "id": "s2", "kind": "gear", "x": 406, "y": 330, "r": 43 },
+      { "id": "s3", "kind": "gear", "x": 483, "y": 330, "r": 43 }
+    ],
+    "gears": [
+      { "id": "g1", "r": 55, "teeth": 9 },
+      { "id": "g2", "r": 55, "teeth": 9 },
+      { "id": "g3", "r": 55, "teeth": 9 }
+    ]
+  }
+]);
+
+</script>
+<script>
+/* =====================================================================
+ * levels/free.js —— 自由创作类关卡（free 机制包）
+ * 纯 JSON 兼容数据：tools/gen_audio.py 会直接解析本目录下的 *.js
+ *
+ * 没有唯一答案：零件放到画布上任意位置都算「放对了」。
+ * 完成后作品会存档，可以在收藏册里回看自己做的拼贴。
+ * ===================================================================== */
+PH.Levels.registerAll([
+  {
+    "id": "free-scene",
+    "pack": "free",
+    "group": "create",
+    "theme": "purple",
+    "sticker": "scene",
+    "anim": "hop",
+    "title": { "zh": "自由拼贴", "en": "Free Collage" },
+    "voice": {
+      "name": { "zh": "自由拼贴", "en": "Free Collage" },
+      "intro": { "zh": "没有标准答案，你想怎么拼都可以。", "en": "There is no right answer here. Make it your own!" }
+    },
+    "board": { "x": 230, "y": 130, "w": 620, "h": 350 },
+    "pieces": [
+      { "id": "sun" },
+      { "id": "cloud" },
+      { "id": "tree" },
+      { "id": "house" },
+      { "id": "flower" }
+    ]
+  },
+  {
+    "id": "free-space",
+    "pack": "free",
+    "group": "create",
+    "theme": "blue",
+    "sticker": "space",
+    "anim": "float",
+    "title": { "zh": "太空拼贴", "en": "Space Collage" },
+    "voice": {
+      "name": { "zh": "太空拼贴", "en": "Space Collage" },
+      "intro": { "zh": "在星星中间画一个属于你的太空故事吧。", "en": "Make up your own space story among the stars." }
+    },
+    "board": { "x": 230, "y": 130, "w": 620, "h": 350 },
+    "pieces": [
+      { "id": "rocket" },
+      { "id": "planet" },
+      { "id": "star" },
+      { "id": "bubble" },
+      { "id": "cloud" }
+    ]
+  },
+  {
+    "id": "free-ocean",
+    "pack": "free",
+    "group": "create",
+    "theme": "cyan",
+    "sticker": "ocean",
+    "anim": "sway",
+    "title": { "zh": "海底拼贴", "en": "Ocean Collage" },
+    "voice": {
+      "name": { "zh": "海底拼贴", "en": "Ocean Collage" },
+      "intro": { "zh": "海底有什么？由你来决定摆成什么样。", "en": "What lives under the sea? You decide how to arrange it." }
+    },
+    "board": { "x": 230, "y": 130, "w": 620, "h": 350 },
+    "pieces": [
+      { "id": "submarine" },
+      { "id": "fish" },
+      { "id": "seaweed" },
+      { "id": "coral" },
+      { "id": "bubble" }
+    ]
+  }
+]);
+
+</script>
+<script>
+/* =====================================================================
+ * levels/link.js —— 连通 / 因果类关卡（link 机制包）
+ * 纯 JSON 兼容数据：tools/gen_audio.py 会直接解析本目录下的 *.js
+ *
+ * pipes 里每一项是一段管子（或电线）的接口方向：N 北 / S 南 / E 东 / W 西
+ * variant：'pipe'（默认，管道接水） / 'wire'（电线接通，电池→灯泡）
+ * ===================================================================== */
+PH.Levels.registerAll([
+  {
+    "id": "link-water",
+    "pack": "link",
+    "group": "cause",
+    "theme": "orange",
+    "sticker": "pipe",
+    "anim": "sway",
+    "title": { "zh": "接通水管", "en": "Connect the Pipe" },
+    "voice": {
+      "name": { "zh": "接通水管", "en": "Connect the Pipe" },
+      "intro": { "zh": "把管子接起来，水就能一路流到花盆啦。", "en": "Connect the pipes and the water will flow to the flower." }
+    },
+    "grid": { "cols": 4, "rows": 3, "cell": 110, "x": 320, "y": 139 },
+    "source": { "r": 2, "c": 0, "dir": "E" },
+    "target": { "r": 1, "c": 3, "dir": "W" },
+    "pipes": ["WN", "SE", "EW"]
+  },
+  {
+    "id": "link-light",
+    "pack": "link",
+    "group": "cause",
+    "theme": "yellow",
+    "variant": "wire",
+    "sticker": "light",
+    "anim": "hop",
+    "title": { "zh": "让灯亮起来", "en": "Light the Bulb" },
+    "voice": {
+      "name": { "zh": "让灯亮起来", "en": "Light the Bulb" },
+      "intro": { "zh": "把电线接好，电流跑到灯泡，小灯就亮啦。", "en": "Connect the wires so the electricity reaches the bulb." }
+    },
+    "grid": { "cols": 4, "rows": 3, "cell": 110, "x": 320, "y": 139 },
+    "source": { "r": 2, "c": 0, "dir": "E", "kind": "battery" },
+    "target": { "r": 1, "c": 3, "dir": "W", "kind": "bulb" },
+    "pipes": ["WN", "SE", "EW"]
+  }
+]);
+
+</script>
+<script>
+/* =====================================================================
+ * levels/sense.js —— 感官 / 视觉推理类关卡（sense 机制包）
+ * 纯 JSON 兼容数据：tools/gen_audio.py 会直接解析本目录下的 *.js
+ * ===================================================================== */
+PH.Levels.registerAll([
+  {
+    "id": "sense-shadow",
+    "pack": "sense",
+    "group": "observe",
+    "theme": "yellow",
+    "sticker": "shadow",
+    "anim": "hop",
+    "title": { "zh": "影子配对", "en": "Shadow Match" },
+    "voice": {
+      "name": { "zh": "影子配对", "en": "Shadow Match" },
+      "intro": { "zh": "影子把原形藏起来啦，看一看就能认出来。", "en": "The shadow hides the shape. Can you tell which one it is?" }
+    },
+    "target": "cat",
+    "options": ["cat", "dog", "miniCar"],
+    "prompt": { "zh": "哪个是它的影子呢？", "en": "Which one is its shadow?" }
+  }
+]);
+
+</script>
+<script>
+  PH.init();
+</script>
+</body>
+</html>

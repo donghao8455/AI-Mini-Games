@@ -4,6 +4,13 @@
  * ===================================================================== */
 PH.Groups.registerAll([
   {
+    "id": "transport",
+    "pack": "snap",
+    "theme": "yellow",
+    "title": { "zh": "交通工具", "en": "Vehicles" },
+    "preview": "transport-car"
+  },
+  {
     "id": "animal",
     "pack": "snap",
     "theme": "blue",

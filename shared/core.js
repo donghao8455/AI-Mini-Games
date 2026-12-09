@@ -202,8 +202,75 @@
     next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg>'
   };
 
-  /* ---------------- 大厅：分组卡片 ---------------- */
+  /* ---------------- 统一卡片网格 ----------------
+   * 大厅 / 玩法内部关卡列表 / 收藏册 三处共用：
+   *   1) 同一套「均衡矩阵」列数算法（让网格接近正方形，行列均衡且一屏放得下）
+   *   2) 同一套卡片 DOM 结构（预览图 / 名称 / 副信息）
+   *   3) 同一套触摸反馈（按下缩放 + 音效）
+   *
+   * 均衡公式：cols ≈ √(n × 盒宽 / 盒高)
+   *   9 个分组 → 5列2行；7 个关卡 → 5列2行 → 两者卡片尺寸完全相同（12.9u）
+   */
   var CARD_GAP = 2.2, CARD_MAX = 25, CARD_MIN = 7.5, CARD_BOX_H = 28, CARD_BOX_W = 92;
+
+  /* 列数：让网格接近正方形（填满可用空间且行列均衡）
+   * 竖屏时舞台仍是 16:9（宽度受限、高度有富余），同一公式天然适用，
+   * 无需为竖屏另设规则。 */
+  function gridCols(n, boxW, boxH) {
+    if (n <= 1) return 1;
+    var cols = Math.max(1, Math.round(Math.sqrt(n * boxW / boxH)));
+    return Math.min(cols, n);
+  }
+
+  /* 把网格摆进盒子：返回 {cols, card, rows, needScroll} */
+  function gridMetrics(n, boxW, boxH) {
+    var cols = gridCols(n, boxW, boxH);
+    var rows = Math.ceil(n / cols);
+    var byW = (boxW - (cols - 1) * CARD_GAP) / cols;
+    var byH = (boxH - (rows - 1) * CARD_GAP) / rows;
+    var card = Math.max(CARD_MIN, Math.min(CARD_MAX, byW, byH));
+    var visibleRows = Math.max(1, Math.floor((boxH + CARD_GAP) / (card + CARD_GAP) + .001));
+    return {
+      cols: cols, card: card, rows: rows,
+      needScroll: visibleRows < rows,
+      maxH: Math.min(boxH, visibleRows * card + (visibleRows - 1) * CARD_GAP)
+    };
+  }
+
+  /* 统一的卡片渲染：opts = {art, name, sub, badge, done, theme, onClick} */
+  PH.makeCard = function (opts) {
+    var c = PH.el('div', 'vcard t-' + (opts.theme || 'blue'));
+    if (opts.done) c.classList.add('done');
+    c.innerHTML =
+      '<span class="badge">' + PH.ICONS.star + '</span>' +
+      '<div class="art">' + (opts.art || '') + '</div>' +
+      '<div class="name">' + opts.name + '</div>' +
+      (opts.sub ? '<div class="count">' + opts.sub + '</div>' : '');
+    /* 触摸反馈：pad 上没有 hover，必须按下就有反应 */
+    c.addEventListener('pointerdown', function () {
+      c.classList.add('pressing');
+      PH.AudioSys.init();
+    });
+    c.addEventListener('pointerup', function () { c.classList.remove('pressing'); });
+    c.addEventListener('pointercancel', function () { c.classList.remove('pressing'); });
+    c.addEventListener('pointerleave', function () { c.classList.remove('pressing'); });
+    c.addEventListener('click', function () {
+      if (PH.AudioSys) { PH.AudioSys.init(); PH.AudioSys.click(); }
+      if (opts.onClick) opts.onClick();
+    });
+    return c;
+  };
+
+  /* 统一的网格容器设置：把 cols / 卡片尺寸写进 CSS 变量 */
+  PH.setupGrid = function (box, n, boxW, boxH) {
+    if (!box) return null;
+    var m = gridMetrics(n, boxW, boxH);
+    box.style.setProperty('--card', 'calc(var(--u) * ' + m.card.toFixed(2) + ')');
+    box.style.gridTemplateColumns = 'repeat(' + m.cols + ', var(--card))';
+    box.style.maxHeight = 'calc(var(--u) * ' + m.maxH.toFixed(2) + ')';
+    return m;
+  };
+
   function updateCardsMore() {
     var box = PH.$('#cards'), el = PH.$('#cardsMore');
     if (!box || !el) return;
@@ -217,29 +284,20 @@
     var box = PH.$('#cards');
     if (!box) return;
     var groups = PH.Groups.list;
-    var n = groups.length;
-    var cols = n <= 4 ? Math.max(1, n) : n <= 6 ? 3 : n <= 12 ? 4 : 5;
-    var rows = Math.ceil(n / cols);
-    var byW = (CARD_BOX_W - (cols - 1) * CARD_GAP) / cols;
-    var byH = (CARD_BOX_H - (rows - 1) * CARD_GAP) / rows;
-    var card = Math.max(CARD_MIN, Math.min(CARD_MAX, byW, byH));
-    box.style.setProperty('--card', 'calc(var(--u) * ' + card.toFixed(2) + ')');
-    box.style.gridTemplateColumns = 'repeat(' + cols + ', var(--card))';
-    var visibleRows = Math.max(1, Math.floor((CARD_BOX_H + CARD_GAP) / (card + CARD_GAP) + .001));
-    var maxH = Math.min(CARD_BOX_H, visibleRows * card + (visibleRows - 1) * CARD_GAP);
-    box.style.maxHeight = 'calc(var(--u) * ' + maxH.toFixed(2) + ')';
     box.innerHTML = '';
+    PH.setupGrid(box, groups.length, CARD_BOX_W, CARD_BOX_H);
     groups.forEach(function (g) {
       var lv = PH.Levels.byGroup(g.id);
-      var c = PH.el('div', 'vcard t-' + (g.theme || 'blue'));
-      if (lv.length && PH.isCleared(lv[0].id)) c.classList.add('done');
       var preview = PH.Packs.get(g.pack) && PH.Packs.get(g.pack).groupPreview
         ? PH.Packs.get(g.pack).groupPreview(g) : '';
-      c.innerHTML = '<span class="badge">' + PH.ICONS.star + '</span>' +
-        '<div class="art">' + preview + '</div>' +
-        '<div class="name">' + g.title[PH.S.lang === 'en' ? 'en' : 'zh'] + '</div>' +
-        '<div class="count">' + PH.t().groupCount(lv.length) + '</div>';
-      c.addEventListener('click', function () { PH.AudioSys.init(); PH.AudioSys.click(); PH.openGroup(g.id); });
+      var c = PH.makeCard({
+        art: preview,
+        name: g.title[PH.S.lang === 'en' ? 'en' : 'zh'],
+        sub: PH.t().groupCount(lv.length),
+        done: lv.length > 0 && PH.isCleared(lv[0].id),
+        theme: g.theme || 'blue',
+        onClick: function () { PH.openGroup(g.id); }
+      });
       box.appendChild(c);
     });
     PH.decorate();
@@ -274,19 +332,25 @@
     var box = PH.$('#listCards');
     if (box) {
       box.innerHTML = '';
-      PH.Levels.byGroup(gid).forEach(function (lv) {
-        var c = PH.el('div', 'vcard t-' + (g.theme || 'blue'));
-        if (PH.isCleared(lv.id)) c.classList.add('done');
+      var list = PH.Levels.byGroup(gid);
+      /* 与大厅用同一套均衡网格算法 → 卡片尺寸完全一致 */
+      PH.setupGrid(box, list.length, CARD_BOX_W, CARD_BOX_H);
+      list.forEach(function (lv) {
         var pv = PH.Packs.get(lv.pack) && PH.Packs.get(lv.pack).levelPreview
           ? PH.Packs.get(lv.pack).levelPreview(lv) : '';
-        c.innerHTML = '<span class="badge">' + PH.ICONS.star + '</span>' +
-          '<div class="art">' + pv + '</div>' +
-          '<div class="name">' + lv.title[PH.S.lang === 'en' ? 'en' : 'zh'] + '</div>';
-        c.addEventListener('click', function () { PH.AudioSys.init(); PH.AudioSys.click(); PH.playLevel(lv); });
+        var c = PH.makeCard({
+          art: pv,
+          name: lv.title[PH.S.lang === 'en' ? 'en' : 'zh'],
+          sub: '',                          /* 关卡列表不显示数量：进到这里数量已无意义 */
+          done: PH.isCleared(lv.id),
+          theme: g.theme || 'blue',
+          onClick: function () { PH.playLevel(lv); }
+        });
         box.appendChild(c);
       });
     }
     PH.show('list');
+    updateCardsMore();
   };
 
   /* ---------------- 空闲自动提示（受设置里的 autoHint 开关控制） ----------------
@@ -400,7 +464,9 @@
     setTimeout(function () { PH.show('reward'); }, 700);
   };
 
-  /* ---------------- 收藏页 ---------------- */
+  /* ---------------- 收藏页 ----------------
+   * 与大厅/关卡列表共用同一套「均衡网格」列数算法，
+   * 但保留贴纸册自己的视觉语义（已通关显示作品与名称，未通关显示剪影占位）。 */
   PH.renderCollection = function () {
     var g = PH.$('#grid');
     if (!g) return;
@@ -419,10 +485,12 @@
       slots.push(d);
       g.appendChild(d);
     });
-    var cols = PH.Levels.list.length <= 6 ? 3 : 4;
+    /* 与大厅/关卡列表同一套列数算法（均衡矩阵） */
+    var n = PH.Levels.list.length;
+    var cols = gridCols(n, CARD_BOX_W, CARD_BOX_H);
     g.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
-    var total = Math.max(6, Math.ceil(PH.Levels.list.length / cols) * cols);
-    for (var i = PH.Levels.list.length; i < total; i++) {
+    var total = Math.max(6, Math.ceil(n / cols) * cols);
+    for (var i = n; i < total; i++) {
       var e = PH.el('div', 'slot locked');
       e.innerHTML = '<div class="empty">' + PH.ICONS.star + '<span>' + PH.t().comingSoon + '</span></div>';
       g.appendChild(e);

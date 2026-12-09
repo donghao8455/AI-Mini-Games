@@ -109,8 +109,14 @@ body {
   position: relative; transition: transform .2s ease, box-shadow .2s ease;
   overflow: hidden;
 }
-.vcard:hover { transform: translateY(calc(var(--u)*-.6)) scale(1.03); box-shadow: 0 calc(var(--u)*1.2) calc(var(--u)*2) rgba(190,150,110,.3), inset 0 0 0 calc(var(--u)*.3) rgba(255,255,255,.55); }
-.vcard:active { transform: scale(.97); }
+/* 触摸设备没有 hover，必须靠按下反馈告诉孩子「按到了」。
+   hover 规则包在 @media (hover:hover) 里，避免触屏上按下后残留高亮。 */
+@media (hover: hover) {
+  .vcard:hover { transform: translateY(calc(var(--u)*-.6)) scale(1.03); box-shadow: 0 calc(var(--u)*1.2) calc(var(--u)*2) rgba(190,150,110,.3), inset 0 0 0 calc(var(--u)*.3) rgba(255,255,255,.55); }
+  .vcard:active { transform: scale(.97); }
+}
+.vcard.pressing { transform: scale(.93); box-shadow: 0 calc(var(--u)*.3) calc(var(--u)*.7) rgba(190,150,110,.18); }
+.vcard { -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 /* art 用 flex 自动收缩：卡片尺寸随分组数变化，固定 58% 高度会把
    名称与数量挤出可视区（flex 压缩后文字行盒变扁，被 overflow:hidden 裁掉）。 */
 .vcard .art { width: 78%; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
@@ -302,12 +308,18 @@ body {
   margin-top: calc(var(--u) * 3.2); width: 92%; flex: 1;
   background: rgba(255,255,255,.45); border-radius: calc(var(--u) * 2.4);
   box-shadow: inset 0 0 0 calc(var(--u)*.3) #fff;
-  display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr;
-  gap: calc(var(--u) * 2.4); padding: calc(var(--u) * 2.2);
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: auto; gap: calc(var(--u) * 2.4); padding: calc(var(--u) * 2.2);
+  align-content: start;
 }
-.slot { border-radius: calc(var(--u) * 1.8); display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+.slot {
+  border-radius: calc(var(--u) * 1.8); display: flex; align-items: center; justify-content: center;
+  position: relative; overflow: hidden;
+  aspect-ratio: 1 / 1;              /* 贴纸格保持正方形，不随列宽被拉扁 */
+}
 .slot.locked { border: calc(var(--u)*.3) dashed #e2d7c8; background: rgba(255,255,255,.35); }
-.slot.locked .empty { display: flex; flex-direction: column; align-items: center; gap: .4em; color: #d8cfc2; font-size: calc(var(--u) * 1.9); }
+.slot.locked .empty { display: flex; flex-direction: column; align-items: center; gap: .3em; color: #d8cfc2; font-size: calc(var(--u) * 1.7); }
+.slot.locked .empty span { white-space: nowrap; }   /* 「敬请期待」不换行 */
 .slot.locked .empty svg { width: calc(var(--u)*3.6); height: calc(var(--u)*3.6); color: #eadfcc; }
 .slot.open { border: calc(var(--u)*.35) solid #fff; box-shadow: 0 0 0 calc(var(--u)*.35) #fff6d8, 0 calc(var(--u)*.6) calc(var(--u)*1.6) rgba(200,170,120,.28); animation: slotGlow 2.4s ease-in-out infinite; }
 .slot.open svg { width: 72%; margin-bottom: calc(var(--u) * 1.4); }

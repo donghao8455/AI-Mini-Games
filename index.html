@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>儿童小游戏合集</title>
+<title>拼拼乐大厅</title>
 <link rel="stylesheet" href="shared/base.css">
 <style>
   .portal .cards { max-height: calc(var(--u) * 34); }
@@ -22,51 +22,83 @@
   .portal .gcard .desc { font-size: calc(var(--u) * 1.7); color: #8a7a66; font-weight: 700; margin-top: calc(var(--u)*.3); }
   .portal .gcard.g1 { background: linear-gradient(#fff9e6, #fff1cc); }
   .portal .gcard.g2 { background: linear-gradient(#eef8ff, #d8eefa); }
+  /* 只有一个产品时，卡片放大居中 */
+  .portal .cards.one {
+    display: block;            /* 单卡片时不用 grid —— grid 的行高计算会让卡片
+                                   实际渲染高度超出容器分配高度，压住下方文字 */
+    max-height: none;
+    overflow: visible;
+    margin-top: calc(var(--u) * 2.4);
+    margin-bottom: calc(var(--u) * 1.6);
+  }
+  .portal .cards.one .gcard {
+    width: calc(var(--u) * 38);
+    height: calc(var(--u) * 21);
+    margin: 0 auto;
+  }
+  .portal .cards.one .gcard svg { width: 30%; }
+  .portal .cards.one .gcard .name { margin-top: calc(var(--u)*.5); }
+  .portal .cards.one .gcard .desc {
+    font-size: calc(var(--u) * 1.55);
+    max-width: 92%; text-align: center; line-height: 1.45;
+  }
   .portal .note {
-    margin-top: calc(var(--u) * 3); font-size: calc(var(--u) * 1.8); color: #a9835f;
-    text-align: center; line-height: 1.7; max-width: 78%;
+    margin: calc(var(--u) * 2.4) 0 0; font-size: calc(var(--u) * 1.8); color: #8a6a45;
+    text-align: center; line-height: 1.8; max-width: 82%;
+    flex: 0 0 auto;          /* flex 布局下高度不能塌缩，否则多行会叠在一起 */
+  }
+  .portal .note.sub { margin-top: calc(var(--u) * .4); font-size: calc(var(--u) * 1.6); }
+  .portal .note code {
+    font-family: inherit; font-size: .92em;
+    background: rgba(255,255,255,.6); padding: .1em .5em; border-radius: 8px;
   }
   .portal .tag {
     position: absolute; top: calc(var(--u)*1.2); right: calc(var(--u)*1.2);
     font-size: calc(var(--u)*1.4); padding: .2em .8em; border-radius: 999px;
     background: rgba(255,255,255,.85); color: #a9835f;
   }
+  /* 老版本存档：低调文字链，不占卡片位 */
+  .portal .archive {
+    margin-top: calc(var(--u) * 1.4); text-align: center;
+    font-size: calc(var(--u) * 1.5); color: #9a7d5c;
+  }
+  .portal .archive a { color: #8a6a45; text-decoration: none; border-bottom: 1px dashed #c9ac89; }
+  .portal .archive a:hover { color: #6d5233; }
 </style>
 </head>
 <body>
 <div class="stage" id="stage">
   <section class="page portal hall active">
     <div class="blob"></div>
-    <h1 class="title-cute">儿童小游戏合集</h1>
-    <p class="subtitle">3～6 岁的思维启蒙小游戏</p>
+    <h1 class="title-cute">拼拼乐大厅</h1>
+    <p class="subtitle">3～6 岁的思维启蒙小游戏 · 26 关 9 种玩法</p>
 
-    <div class="cards" id="cards" style="grid-template-columns: repeat(2, calc(var(--u) * 34)); max-height: calc(var(--u) * 30);"></div>
+    <div class="cards one" id="cards"></div>
 
     <p class="note">
-      全部游戏无广告、无扣分、无倒计时，全程正向鼓励。<br>
-      单个游戏也可以直接双击它自己的 index.html 打开。
+      无广告、无扣分、无倒计时，全程正向鼓励。
+    </p>
+    <p class="note sub">
+      也可以直接双击 <code>games/vehicle-puzzle/index.html</code> 打开。
+    </p>
+
+    <p class="archive">
+      <a href="games/vehicle-puzzle/legacy/index.html">经典单文件版（存档）</a>
     </p>
   </section>
 </div>
 
 <script>
 (function () {
+  /* 现在只有一个产品：拼拼乐大厅（legacy 已降级为下方的存档链接） */
   var GAMES = [
     {
       href: 'games/vehicle-puzzle/index.html',
       name: '拼拼乐大厅',
-      desc: '26 关 · 9 种玩法',
+      desc: '26 关 · 9 种玩法 · 9 大思维分组',
       tag: '主产品',
       bg: 'g2',
       art: '<svg viewBox="0 0 120 70"><circle cx="30" cy="34" r="18" fill="#8FCBEE" stroke="#2F7FBF" stroke-width="3"/><path d="M8 34 Q30 20 52 34 Q30 48 8 34 Z" fill="#D9F0FC" stroke="#2F7FBF" stroke-width="3" stroke-linejoin="round"/><rect x="64" y="18" width="46" height="34" rx="9" fill="#A8D98A" stroke="#5EA24B" stroke-width="3"/><circle cx="78" cy="35" r="6" fill="#fff" stroke="#5EA24B" stroke-width="2.5"/><circle cx="96" cy="35" r="6" fill="#fff" stroke="#5EA24B" stroke-width="2.5"/></svg>'
-    },
-    {
-      href: 'games/vehicle-puzzle/legacy/index.html',
-      name: '交通工具拼拼乐',
-      desc: '经典单文件版 · 7 关',
-      tag: '经典',
-      bg: 'g1',
-      art: '<svg viewBox="0 0 120 70"><path d="M12 44 C10 34 18 26 32 24 L46 12 Q50 8 58 8 L78 8 Q88 8 92 18 L104 30 Q112 33 112 42 L112 50 Q112 56 104 56 L98 56 A12 12 0 0 0 74 56 L46 56 A12 12 0 0 0 22 56 L16 56 Q12 56 12 50 Z" fill="#FFD34D" stroke="#E3A72F" stroke-width="3" stroke-linejoin="round"/><circle cx="34" cy="56" r="11" fill="#3a3f47" stroke="#22262b" stroke-width="3"/><circle cx="86" cy="56" r="11" fill="#3a3f47" stroke="#22262b" stroke-width="3"/><path d="M52 24 L60 12 L80 12 L88 24 Z" fill="#dff3fb" stroke="#E3A72F" stroke-width="3" stroke-linejoin="round"/></svg>'
     }
   ];
   var box = document.getElementById('cards');

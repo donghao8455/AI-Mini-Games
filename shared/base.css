@@ -80,6 +80,9 @@ body {
   border-radius: 50% / 46%;
   background: radial-gradient(ellipse at center, #ffe6d2 0%, #fff0e2 55%, rgba(255,240,226,0) 72%);
   pointer-events: none;
+  /* 必须压在内容之下：绝对定位元素默认绘制在非定位内容之上，
+     会把浅色文字整块盖住（曾导致首页说明文字「渐隐消失」）。 */
+  z-index: -1;
 }
 .hall .deco { position: absolute; font-size: calc(var(--u)*2.4); opacity: .8; animation: twinkle 3s ease-in-out infinite; pointer-events: none; }
 .hall > .title-cute, .hall > .subtitle, .hall > .cards, .hall > .cards-more, .hall > .home-actions { position: relative; }
@@ -108,9 +111,11 @@ body {
 }
 .vcard:hover { transform: translateY(calc(var(--u)*-.6)) scale(1.03); box-shadow: 0 calc(var(--u)*1.2) calc(var(--u)*2) rgba(190,150,110,.3), inset 0 0 0 calc(var(--u)*.3) rgba(255,255,255,.55); }
 .vcard:active { transform: scale(.97); }
-.vcard .art { width: 78%; height: 58%; display: flex; align-items: center; justify-content: center; flex: none; }
+/* art 用 flex 自动收缩：卡片尺寸随分组数变化，固定 58% 高度会把
+   名称与数量挤出可视区（flex 压缩后文字行盒变扁，被 overflow:hidden 裁掉）。 */
+.vcard .art { width: 78%; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
 .vcard .art svg { width: 100%; height: 100%; }
-.vcard .name { font-size: min(calc(var(--u) * 2.3), calc(var(--card, calc(var(--u) * 20)) * .21)); font-weight: 900; line-height: 1.15; white-space: nowrap; max-width: 94%; overflow: hidden; text-overflow: ellipsis; }
+.vcard .name { font-size: min(calc(var(--u) * 2.3), calc(var(--card, calc(var(--u) * 20)) * .21)); font-weight: 900; line-height: 1.15; white-space: nowrap; max-width: 94%; overflow: hidden; text-overflow: ellipsis; flex: none; }
 .vcard .badge {
   position: absolute; top: calc(var(--u)*1.2); right: calc(var(--u)*1.2);
   width: calc(var(--u)*2.6); height: calc(var(--u)*2.6); border-radius: 50%;
@@ -119,7 +124,7 @@ body {
 }
 .vcard .badge svg { width: 60%; height: 60%; }
 .vcard.done .badge { display: inline-flex; }
-.vcard .count { font-size: calc(var(--u)*1.5); color: #8a7a66; line-height: 1.2; }
+.vcard .count { font-size: calc(var(--u)*1.5); color: #8a7a66; line-height: 1.2; flex: none; }
 
 /* 分组底色 */
 .vcard.t-blue   { background: linear-gradient(#eef8ff, #d8eefa); }

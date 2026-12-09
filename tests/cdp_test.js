@@ -540,7 +540,10 @@ async function main() {
     /* 门户 */
     await goto(`${BASE}/index.html`);
     const gcards = await evaluate(`document.querySelectorAll('#cards .gcard').length`);
-    results.push(['根门户两个入口', gcards === 2, `gcards=${gcards}`]);
+    results.push(['根门户单入口（归并后只留主产品）', gcards === 1, `gcards=${gcards}`]);
+    /* 老版本存档链接仍在，但降级为文字链 */
+    const arch = await evaluate(`(() => { const a = document.querySelector('.archive a'); return a ? a.getAttribute('href') : ''; })()`);
+    results.push(['根门户保留老版存档链接', arch.indexOf('legacy') >= 0, `href=${arch}`]);
     await shot('t_portal');
   }
 

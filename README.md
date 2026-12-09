@@ -26,7 +26,7 @@
 ### 2. 跑起来看
 
 ```bash
-# 方式一：双击 games/vehicle-puzzle/index.html 即可（file:// 下也能跑）
+# 方式一：双击仓库根目录的 index.html（门户，只有「拼拼乐大厅」一个入口）
 # 方式二（推荐，能听到声音）：起个本地服务
 py -3 -m http.server 8767 --bind 127.0.0.1
 # 然后浏览器打开 http://127.0.0.1:8767/games/vehicle-puzzle/index.html
@@ -96,7 +96,8 @@ node tests/cdp_test.js http://127.0.0.1:8767
 GUI-AI-Mini-Games/
 ├── README.md                  # 本文件：项目总说明
 ├── .gitignore / .gitattributes / .nojekyll
-├── index.html                 # 门户大厅：聚合所有游戏入口
+├── index.html                 # 门户页：目前只有「拼拼乐大厅」一个入口
+│                              #   （老版单文件游戏降级为页面底部的存档链接）
 ├── shared/                    # 共享内核（puzzle-hall 使用，唯一实现）
 │   ├── base.css  core.js  audio.js  drag.js  parts.js  art.js
 │   └── audio/                 # 公共音频（全部玩法共用）

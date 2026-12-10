@@ -13,6 +13,10 @@ temp/
 *.swp
 *.swo
 
+# ---- AI 编码工具工作区（Qoder 的 git worktree 落盘处，含 .git 指针文件，
+#      仓库内嵌套 worktree 会被 git 拒绝跟踪，故整目录忽略）----
+.qoder/
+
 # ---- 操作系统 ----
 .DS_Store
 Thumbs.db

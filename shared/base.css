@@ -166,11 +166,20 @@ body {
 .progress .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(#ffe48a, #ffc93c); transition: width .5s cubic-bezier(.2,.8,.3,1.1); }
 .progress span { position: relative; font-size: calc(var(--u) * 1.9); font-weight: 900; color: #6b4a00; }
 
+/* ================= 质感层 =================
+   手绘抖动（feTurbulence + feDisplacementMap，定义见 shared/parts.js 的 fRough）
+   挂在图层与零件上，线条不再是数学上完美的等宽直线；体积感来自 parts.js 的 gLit 渐变。
+   注意：url(#id) 是整篇文档解析的，defs 由 parts.js 挂在 body 的隐藏 <svg> 上。
+   幽灵轮廓与提示层不加抖动——虚线保持干净，孩子才看得清目标位。 */
+#lyBase, #lyBaseUnder, .part-art, #lyOver > g:not(.part) { filter: url(#fRough); }
+.part.dragging .part-art { filter: url(#fRough) drop-shadow(0 10px 10px rgba(80,60,30,.28)); }
+/* 卡片 / 奖励 / 收藏 / 感官选项里的预览图同样走抖动，画风才统一 */
+.vcard .art svg, .reward .vehicle svg, .slot svg, .opt svg { filter: url(#fRough); }
+
 /* 零件与幽灵轮廓 */
 .part { cursor: grab; touch-action: none; }
 .part.in-tray { animation: floaty 3.2s ease-in-out infinite; }
 .part.dragging { cursor: grabbing; animation: none; }
-.part.dragging .part-art { filter: drop-shadow(0 10px 10px rgba(80,60,30,.28)); }
 .part.snapped { cursor: default; pointer-events: none; animation: none; }
 .part-art { transform-origin: 0 0; }
 .part.anim .part-art { transition: transform .32s cubic-bezier(.25,.9,.35,1.15); }

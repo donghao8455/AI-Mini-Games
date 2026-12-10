@@ -193,6 +193,13 @@ body {
 .sil * { fill: #B9B1A3 !important; stroke: #B9B1A3 !important; stroke-width: 3 !important; }
 .sil text { opacity: 0; }
 
+/* 位图素材（方案 B，见 shared/art.img.js）：<image> 没有 fill / stroke，
+   上面两条规则管不到它，幽灵轮廓与剪影改走滤镜 */
+.ghost image { filter: url(#fGhost); }
+.ghost.near image { filter: url(#fGhostNear); }
+.ghost.hint image { filter: url(#fGhostHint); }
+.sil image { filter: url(#fSil); }
+
 /* 落点区（place 机制） */
 .zone { transition: opacity .25s ease; }
 .zone .zone-box { fill: #fff; stroke: #d9cfc0; stroke-width: 3.5; stroke-dasharray: 9 7; stroke-linejoin: round; }

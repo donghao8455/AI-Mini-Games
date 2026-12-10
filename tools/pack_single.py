@@ -26,8 +26,14 @@ CORE = [
     '../../shared/audio.js',
     '../../shared/parts.js',
     '../../shared/art.js',
+    '../../shared/art.transport.js',
+    '../../shared/img/art-data.js',
+    '../../shared/art.img.js',
     '../../shared/drag.js',
 ]
+
+# 位图素材目录（art-data.js 里的 src 会被换成 data: URI，单文件才能脱离目录运行）
+IMG_DIR = os.path.normpath(os.path.join(ROOT, 'shared', 'img'))
 
 
 def scan(dir_rel):
@@ -55,6 +61,25 @@ def read(rel):
         return f.read()
 
 
+def inline_images(js):
+    """把 art-data.js 里的 "src": "xxx.webp" 换成 data: URI"""
+    import base64
+    import mimetypes
+
+    def repl(m):
+        fn = m.group(1)
+        path = os.path.join(IMG_DIR, fn)
+        if not os.path.exists(path):
+            print(f'[warn] 缺少位图 {fn}，保持原路径')
+            return m.group(0)
+        mime = mimetypes.guess_type(fn)[0] or 'image/webp'
+        with open(path, 'rb') as f:
+            b64 = base64.b64encode(f.read()).decode('ascii')
+        return '"src": "data:%s;base64,%s"' % (mime, b64)
+
+    return re.sub(r'"src": "([^"]+\.webp)"', repl, js)
+
+
 def main():
     out = DEFAULT_OUT
     if '-o' in sys.argv:
@@ -72,6 +97,8 @@ def main():
     # 内联脚本
     for rel in all_scripts():
         js = read(rel)
+        if rel.endswith('art-data.js'):
+            js = inline_images(js)
         # 脚本里若出现 </script> 会提前闭合标签
         js = js.replace('</script>', '<\\/script>')
         tag = '<script src="%s"></script>' % rel

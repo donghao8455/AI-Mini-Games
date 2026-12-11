@@ -29,7 +29,7 @@ GUI-AI-Mini-Games/
 │   ├── machine.js                  # 机械传动（M8 齿轮，装对就转）
 │   └── sense.js                    # 感官问答（M11 声音 + M12 触感 + 情绪识别）
 ├── levels/                         # 关卡数据：纯 JSON 兼容，按玩法分文件
-│   ├── groups.js  snap.js  transport.js  place.js  pattern.js
+│   ├── groups.js  snap.js  animal.js  transport.js  logic.js  pattern.js
 │   ├── count.js  body.js  free.js  link.js  machine.js  sense.js
 ├── games/
 │   └── vehicle-puzzle/             # 唯一产品目录（2026-12-09 归并）

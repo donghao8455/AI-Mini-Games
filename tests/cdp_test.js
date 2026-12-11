@@ -467,6 +467,37 @@ async function main() {
     await shot('t_transport_reward');
   }
 
+  /* ========== 5c. 每个分组至少 6 关 + 新增关卡可通关 ========== */
+  {
+    /* 1) 分组关卡数：每个分组都至少 6 关 */
+    const gs = await evaluate(`JSON.stringify(PH.Groups.list.map(g => ({ id: g.id, n: PH.Levels.byGroup(g.id).length })))`);
+    const arr = JSON.parse(gs);
+    const short = arr.filter(g => g.n < 6).map(g => `${g.id}=${g.n}`);
+    results.push(['每个分组至少 6 个关卡', short.length === 0,
+      short.length ? short.join(' ') : arr.map(g => `${g.id}:${g.n}`).join(' ')]);
+
+    /* 2) 新增的 snap 动物关卡全部可拼装通关（坐标系最容易出问题的一类） */
+    const NEW_SNAP = ['snap-cat', 'snap-dog', 'snap-rabbit', 'snap-bird', 'snap-butterfly', 'snap-frog', 'snap-face'];
+    let snapOk = true;
+    const snapDetail = [];
+    for (const lid of NEW_SNAP) {
+      await enterLevel(lid);
+      const n = await evaluate(`PH.Drag.parts.length`);
+      for (let i = 0; i < n; i++) {
+        const t = await evaluate(`(() => { const p = PH.Drag.parts[${i}]; return [p.cx, p.cy]; })()`);
+        await dragPart(i, t);
+      }
+      await sleep(1200);
+      const st = await evaluate(`({ snapped: PH.Drag.parts.filter(p=>p.snapped).length, page: PH.currentPage() })`);
+      if (!(st.snapped === n && st.page === 'reward')) {
+        snapOk = false; snapDetail.push(`${lid}(${st.snapped}/${n},${st.page})`);
+      }
+    }
+    results.push(['新增动物拼装关卡全部可通关', snapOk === true,
+      snapDetail.length ? snapDetail.join(' ') : '7/7 通过']);
+    await shot('t_animal_reward');
+  }
+
   /* ========== 6. 通用检查：提示 / 重置 / 收藏 / 语言 / 门户 ========== */
   {
     await enterLevel('snap-whale');

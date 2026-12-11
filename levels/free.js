@@ -68,5 +68,68 @@ PH.Levels.registerAll([
       { "id": "coral" },
       { "id": "bubble" }
     ]
+  },
+  {
+    "id": "free-forest",
+    "pack": "free",
+    "group": "create",
+    "theme": "green",
+    "sticker": "forest",
+    "anim": "sway",
+    "title": { "zh": "森林拼贴", "en": "Forest Collage" },
+    "voice": {
+      "name": { "zh": "森林拼贴", "en": "Forest Collage" },
+      "intro": { "zh": "小动物住进森林里，你想怎么摆都行。", "en": "Move the little animals into the forest, any way you like." }
+    },
+    "board": { "x": 230, "y": 130, "w": 620, "h": 350 },
+    "pieces": [
+      { "id": "tree" },
+      { "id": "rabbit" },
+      { "id": "bird" },
+      { "id": "mushroom" },
+      { "id": "leaf" }
+    ]
+  },
+  {
+    "id": "free-party",
+    "pack": "free",
+    "group": "create",
+    "theme": "pink",
+    "sticker": "party",
+    "anim": "hop",
+    "title": { "zh": "派对拼贴", "en": "Party Collage" },
+    "voice": {
+      "name": { "zh": "派对拼贴", "en": "Party Collage" },
+      "intro": { "zh": "开一场小派对吧，把喜欢的都摆进来。", "en": "Throw a little party and put in everything you love." }
+    },
+    "board": { "x": 230, "y": 130, "w": 620, "h": 350 },
+    "pieces": [
+      { "id": "star" },
+      { "id": "ball" },
+      { "id": "cake" },
+      { "id": "gift" },
+      { "id": "bell" }
+    ]
+  },
+  {
+    "id": "free-rainy",
+    "pack": "free",
+    "group": "create",
+    "theme": "cyan",
+    "sticker": "rainy",
+    "anim": "float",
+    "title": { "zh": "下雨天拼贴", "en": "Rainy Day Collage" },
+    "voice": {
+      "name": { "zh": "下雨天拼贴", "en": "Rainy Day Collage" },
+      "intro": { "zh": "下雨天也要开心，撑伞出门去玩吧。", "en": "A rainy day can be fun too. Take an umbrella and go out." }
+    },
+    "board": { "x": 230, "y": 130, "w": 620, "h": 350 },
+    "pieces": [
+      { "id": "umbrella" },
+      { "id": "cloud" },
+      { "id": "raindrop" },
+      { "id": "shoe" },
+      { "id": "duck" }
+    ]
   }
 ]);

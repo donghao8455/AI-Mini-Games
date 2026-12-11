@@ -91,5 +91,19 @@ PH.Levels.registerAll([
     "scene": "star",
     "target": "faceSurprised",
     "options": ["faceSurprised", "faceSad", "faceSleepy", "faceAngry"]
+  },
+  {
+    "id": "snap-face",
+    "pack": "snap",
+    "group": "body",
+    "art": "snap-face",
+    "theme": "pink",
+    "sticker": "face",
+    "anim": "hop",
+    "title": { "zh": "拼出五官", "en": "Build a Face" },
+    "voice": {
+      "name": { "zh": "拼出五官", "en": "Build a Face" },
+      "intro": { "zh": "眼睛、鼻子、嘴巴，合起来就是一张小脸啦。", "en": "Eyes, nose and mouth together make a face." }
+    }
   }
 ]);

@@ -217,3 +217,46 @@ M11 声音配对（缺音频素材，TTS 生成不了动物叫声）、M12 触�
 
 归档后目录职责一句话：**`shared`+`packs`+`levels` 是引擎与数据，`games/` 是产品，
 `tools/` 是流水线，`tests/` 是验收，`docs/` 是决策与历史，`.workbuddy/` 是会话记忆（不入库）。**
+
+---
+
+## 八、分组扩充至每组 6 关（2026-12-11）
+
+**需求**：每个分组至少 6 关，按现有画图方案扩充。26 关 → **57 关**（新增 31 关），9 个分组。
+
+### 新增内容
+
+| 分组 | 新增 | 关卡 |
+| --- | --- | --- |
+| animal | +5 | snap-cat / dog / rabbit / bird / butterfly / frog（新建 `levels/animal.js`） |
+| logic | +5 | 分类：农场/海洋/天空/圆形/冷暖（新建 `levels/logic.js`） |
+| observe | +5 | 影子配对：鸟/青蛙/花/公交/雨伞 |
+| pattern / count | 各 +4 | 规律补全、数感（任一/数数） |
+| body | +1 | snap-face（五官认知） |
+| cause | +2 | link-up / link-wire-snail（管道，求解器验算） |
+| create | +3 | free-forest/rainy/party |
+
+### 三个新增静态校验工具（防回归）
+
+| 工具 | 抓什么 | 为什么必须 |
+| --- | --- | --- |
+| `tools/check_art.py` | art.js/animals.js/transport.js 里未定义函数引用 | `node --check` 只查语法，查不出名字错误；一个 `undefined` 引用会让整个 IIFE 静默中断，表现为 `PH.Art.item is not a function` |
+| `tools/check_levels.py` | 关卡 JSON 格式、素材引用、place 槽位可解性 | 必须读**所有** art 文件；曾因只读 art.js 误报 animals.js 的素材缺失 |
+| `tools/check_link.py` | 管道关穷举求解、统计解数 | 解数=2 最理想（唯一路径 + 一组镜像），保证题目有唯一清晰解法 |
+
+### 三条真实付出的代价
+
+1. **`git checkout` 回滚吞掉未提交的图形**——批量改坐标出错后回滚 art.js，把本次会话新增的所有图形一起回退了。
+   教训：大改动先提交或复制到独立文件（`art.animals.js` 就是这么诞生的——拆分文件后不再被单点回滚波及）。
+2. **正则批量改 SVG 坐标不可靠**——`P.circle(cx,cy,...)` 的 cy、`P.eye()` 参数与 path 里的数字混在一起，
+   会漏改参数、误改半径。最终结果靠浏览器实测 `getBBox()` 才校准回 x 250~810 / y 150~470。
+   教训：**坐标是几何真值，必须实测 bbox，不能靠正则推理**。
+- **截图脚本关卡 id 写错**（`snap-turtle` 不存在，实际是 `snap-frog`）导致「截图停在上一关」的假象。
+  核查脚本必须先断言 `PH.currentLevel.id === 预期 id` 再截图。
+
+### 最终验证
+
+- 全量 57 关逐关通关：**57/57 通过**
+- 完整回归：**61/61 通过**，零 JS 错误（新增「每组≥6关」「动物拼装可通关」断言）
+- 8 个新图形截图人工核查，画风一致；单文件产物 260KB（含 art.animals.js）
+- 语音：新增 120 条中英双语，0 失败

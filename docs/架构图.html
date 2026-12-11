@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>拼拼乐大厅 · 架构图与扩展路径</title>
+<style>
+/* =====================================================================
+ * docs/架构图.html —— 项目架构可视化文档
+ * 三张图：① 分层架构 ② 单关卡运行时数据流 ③ 加新玩法/新关卡操作路径
+ * 零依赖、可离线打开、支持浅色/深色、适合打印。
+ * ===================================================================== */
+:root {
+  --bg: #fff7ea;
+  --bg2: #fbf1e2;
+  --fg: #4a4038;
+  --muted: #7a6a5c;
+  --border: #e3d3bd;
+  --card: #fffdf8;
+  --shadow: rgba(160,130,90,.16);
+
+  /* 节点配色：沿用 shared/parts.js 的马卡龙色板 */
+  --blue-bg:   #eaf6fd;  --blue-bd:   #2F7FBF;  --blue-tx:   #173f5e;  --blue-sub: #3f6f96;
+  --teal-bg:   #e0f7f6;  --teal-bd:   #3FA8A4;  --teal-tx:   #16605c;  --teal-sub: #3a7e7b;
+  --purple-bg: #f0e9fc;  --purple-bd: #7C63C4;  --purple-tx: #4a3585;  --purple-sub: #6d58a4;
+  --green-bg:  #e9f6e3;  --green-bd:  #5EA24B;  --green-tx:  #356b28;  --green-sub: #56874a;
+  --amber-bg:  #fff3d6;  --amber-bd:  #D98A3C;  --amber-tx:  #8a5218;  --amber-sub: #a9713c;
+  --gray-bg:   #f2efe8;  --gray-bd:   #9C9486;  --gray-tx:   #57504a;  --gray-sub: #766f66;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #211d19; --bg2: #1a1714; --fg: #f0e8dd; --muted: #b0a394;
+    --border: #453c33; --card: #2b2620; --shadow: rgba(0,0,0,.4);
+    --blue-bg:   #16303f; --blue-bd:   #6bbde8; --blue-tx:   #cdeafb; --blue-sub: #9dc9e6;
+    --teal-bg:   #133330; --teal-bd:   #5cc4c0; --teal-tx:   #cdf0ee; --teal-sub: #96d8d5;
+    --purple-bg: #272040; --purple-bd: #a98ce0; --purple-tx: #e2d6f8; --purple-sub: #bda8e4;
+    --green-bg:  #1f311a; --green-bd:  #86c472; --green-tx:  #d8f0cd; --green-sub: #a9d197;
+    --amber-bg:  #352512; --amber-bd:  #e0a05a; --amber-tx:  #f7dcb6; --amber-sub: #d9b285;
+    --gray-bg:   #2d2823; --gray-bd:   #8d857a; --gray-tx:   #d6cec3; --gray-sub: #b0a89d;
+  }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  background-image: linear-gradient(160deg, var(--bg) 0%, var(--bg2) 100%);
+  color: var(--fg);
+  font-family: "Yuanti SC", "YouYuan", "幼圆", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+  line-height: 1.75;
+  padding: 40px 24px 72px;
+}
+.wrap { max-width: 880px; margin: 0 auto; }
+header { margin-bottom: 36px; }
+h1 { font-size: 30px; font-weight: 900; letter-spacing: .02em; line-height: 1.3; }
+.sub { color: var(--muted); font-size: 15px; margin-top: 8px; }
+.meta { color: var(--muted); font-size: 13px; margin-top: 12px; }
+.meta code { background: var(--card); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; font-size: 12px; }
+figure {
+  background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+  padding: 22px 20px 18px; margin: 0 0 30px; box-shadow: 0 6px 20px var(--shadow);
+}
+figcaption { font-size: 15px; font-weight: 900; margin-bottom: 4px; }
+figcaption .n { color: var(--muted); font-weight: 400; margin-right: 6px; }
+.figsub { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+figure svg { width: 100%; height: auto; display: block; }
+h2 { font-size: 19px; font-weight: 900; margin: 40px 0 14px; }
+h3 { font-size: 15px; font-weight: 900; margin: 26px 0 8px; }
+p { font-size: 14px; margin-bottom: 10px; }
+ul { margin: 0 0 12px 22px; }
+li { font-size: 14px; margin-bottom: 5px; }
+table { width: 100%; border-collapse: collapse; margin: 12px 0 8px; font-size: 14px; }
+th, td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; vertical-align: top; }
+th { background: var(--bg2); font-weight: 900; }
+td code { background: var(--bg2); border-radius: 4px; padding: 1px 5px; font-size: 13px; }
+pre {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px 14px; overflow-x: auto; font-size: 13px; line-height: 1.7; margin: 8px 0 12px;
+}
+pre code { font-family: "Cascadia Mono", Consolas, "Courier New", monospace; }
+.note {
+  border-left: 5px solid var(--amber-bd); background: var(--amber-bg);
+  border-radius: 0 12px 12px 0; padding: 14px 18px; margin: 18px 0; font-size: 14px;
+}
+.note b { font-weight: 900; }
+footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+
+/* ---- SVG 内部样式 ---- */
+svg text { font-family: inherit; }
+.t  { font-size: 14px; font-weight: 500; }
+.ts { font-size: 12px; font-weight: 400; }
+.th { font-size: 14px; font-weight: 900; }
+.arr { stroke: var(--border); stroke-width: 1.5; fill: none; }
+.g-blue   { --node-bg: var(--blue-bg);   --node-bd: var(--blue-bd);   --node-tx: var(--blue-tx);   --node-sub: var(--blue-sub); }
+.g-teal   { --node-bg: var(--teal-bg);   --node-bd: var(--teal-bd);   --node-tx: var(--teal-tx);   --node-sub: var(--teal-sub); }
+.g-purple { --node-bg: var(--purple-bg); --node-bd: var(--purple-bd); --node-tx: var(--purple-tx); --node-sub: var(--purple-sub); }
+.g-green  { --node-bg: var(--green-bg);  --node-bd: var(--green-bd);  --node-tx: var(--green-tx);  --node-sub: var(--green-sub); }
+.g-amber  { --node-bg: var(--amber-bg);  --node-bd: var(--amber-bd);  --node-tx: var(--amber-tx);  --node-sub: var(--amber-sub); }
+.g-gray   { --node-bg: var(--gray-bg);   --node-bd: var(--gray-bd);   --node-tx: var(--gray-tx);   --node-sub: var(--gray-sub); }
+.g-blue   rect.node  { fill: var(--node-bg); stroke: var(--node-bd); }
+.g-teal   rect.node  { fill: var(--node-bg); stroke: var(--node-bd); }
+.g-purple rect.node  { fill: var(--node-bg); stroke: var(--node-bd); }
+.g-green  rect.node  { fill: var(--node-bg); stroke: var(--node-bd); }
+.g-amber  rect.node  { fill: var(--node-bg); stroke: var(--node-bd); }
+.g-gray   rect.node  { fill: var(--node-bg); stroke: var(--node-bd); }
+.g-blue   rect.inner { fill: var(--card); stroke: var(--border); }
+.g-teal   rect.inner { fill: var(--card); stroke: var(--border); }
+.g-purple rect.inner { fill: var(--card); stroke: var(--border); }
+.g-green  rect.inner { fill: var(--card); stroke: var(--border); }
+.g-amber  rect.inner { fill: var(--card); stroke: var(--border); }
+.g-gray   rect.inner { fill: var(--card); stroke: var(--border); }
+.g-blue   text.tt  { fill: var(--node-tx); }
+.g-teal   text.tt  { fill: var(--node-tx); }
+.g-purple text.tt  { fill: var(--node-tx); }
+.g-green  text.tt  { fill: var(--node-tx); }
+.g-amber  text.tt  { fill: var(--node-tx); }
+.g-gray   text.tt  { fill: var(--node-tx); }
+.g-blue   text.hh  { fill: var(--node-tx); }
+.g-teal   text.hh  { fill: var(--node-tx); }
+.g-purple text.hh  { fill: var(--node-tx); }
+.g-green  text.hh  { fill: var(--node-tx); }
+.g-amber  text.hh  { fill: var(--node-tx); }
+.g-gray   text.hh  { fill: var(--node-tx); }
+.g-blue   text.ss  { fill: var(--node-sub); }
+.g-teal   text.ss  { fill: var(--node-sub); }
+.g-purple text.ss  { fill: var(--node-sub); }
+.g-green  text.ss  { fill: var(--node-sub); }
+.g-amber  text.ss  { fill: var(--node-sub); }
+.g-gray   text.ss  { fill: var(--node-sub); }
+text.ii { fill: var(--card-foreground, var(--fg)); }
+text.ms { fill: var(--muted); }
+@media print {
+  body { background: #fff; padding: 0; }
+  figure { break-inside: avoid; box-shadow: none; }
+  h2 { break-after: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>拼拼乐大厅 · 架构图与扩展路径</h1>
+  <p class="sub">GUI-AI-Mini-Games 项目结构、运行时调用链，以及「加新玩法 / 加新关卡」的操作路径。</p>
+  <p class="meta">
+    零依赖 · 零构建 · 可离线打开 · 支持浅色/深色 · 适合打印<br>
+    仓库 <code>https://github.com/donghao8455/AI-Mini-Games</code> ·
+    主分支 <code>main</code> · 统计口径：26 个关卡 / 9 个分组 / 6 种玩法
+  </p>
+</header>
+
+<!-- ============================================================ 图 1 -->
+<figure>
+  <figcaption><span class="n">图 1</span>分层架构</figcaption>
+  <p class="figsub">四层运行时 + 一层工程支撑。改代码前先确认自己在哪一层——层间职责边界是硬约束。</p>
+  <svg viewBox="0 0 680 668" width="100%" role="img" aria-labelledby="fig1t fig1d">
+    <title id="fig1t">GUI-AI-Mini-Games 分层架构</title>
+    <desc id="fig1d">产品入口层调用玩法包层，玩法包层由关卡数据层供给内容，底部为引擎内核层，最下方为工程支撑层。</desc>
+    <defs>
+      <marker id="ah1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+
+    <g class="g-blue">
+      <rect class="node" x="40" y="40" width="600" height="86" rx="20" stroke-width="0.5"/>
+      <text class="th hh" x="60" y="60" dominant-baseline="central">产品入口层 · games/vehicle-puzzle/</text>
+      <rect class="inner" x="60" y="72" width="270" height="38" rx="8" stroke-width="0.5"/>
+      <text class="th ii" x="195" y="91" text-anchor="middle" dominant-baseline="central">index.html 门户页</text>
+      <rect class="inner" x="350" y="72" width="270" height="38" rx="8" stroke-width="0.5"/>
+      <text class="th ii" x="485" y="86" text-anchor="middle" dominant-baseline="central">拼拼乐大厅</text>
+      <text class="ts ms" x="485" y="102" text-anchor="middle" dominant-baseline="central">26 关 · 9 分组 · 6 玩法</text>
+    </g>
+
+    <line class="arr" x1="220" y1="128" x2="220" y2="158" marker-end="url(#ah1)"/>
+    <text class="ts ms" x="230" y="143" dominant-baseline="central">加载</text>
+
+    <g class="g-blue">
+      <rect class="node" x="40" y="166" width="360" height="130" rx="20" stroke-width="0.5"/>
+      <text class="th hh" x="60" y="186" dominant-baseline="central">玩法包层 · packs/</text>
+      <rect class="inner" x="60" y="200" width="108" height="36" rx="8" stroke-width="0.5"/>
+      <text class="th ii" x="114" y="212" text-anchor="middle" dominant-baseline="central">snap</text>
+      <text class="ts ms" x="114" y="226" text-anchor="middle" dominant-baseline="central">吸附拼装</text>
+      <rect class="inner" x="176" y="200" width="108" height="36" rx="8" stroke-width="0.5"/>
+      <text class="th ii" x="230" y="212" text-anchor="middle" dominant-baseline="central">place</text>
+      <text class="ts ms" x="230" y="226" text-anchor="middle" dominant-baseline="central">区域投放</text>
+      <rect class="inner" x="292" y="200" width="108" height="36" rx="8" stroke-width="0.5"/>
+      <text class="th ii" x="346" y="212" text-anchor="middle" dominant-baseline="central">free</text>
+      <text class="ts ms" x="346" y="226" text-anchor="middle" dominant-baseline="central">自由创作</text>
+      <rect class="inner" x="60" y="242" width="108" height="36" rx="8" stroke-width="0.5"/>
+      <text class="th ii" x="114" y="254" text-anchor="middle" dominant-baseline="central">link</text>
+      <text class="ts ms" x="114" y="268" text-anchor="middle" dominant-baseline="central">连通</text>
+      <rect class="inner" x="176" y="242" width="108" height="36" rx="8" stroke-width="0.5"/>
+      <text class="th ii" x="230" y="254" text-anchor="middle" dominant-baseline="central">machine</text>
+      <text class="ts ms" x="230" y="268" text-anchor="middle" dominant-baseline="central">机械传动</text>
+      <rect class="inner" x="292" y="242" width="108" height="36" rx="8" stroke-width="0.5"/>
+      <text class="th ii" x="346" y="254" text-anchor="middle" dominant-baseline="central">sense</text>
+      <text class="ts ms" x="346" y="268" text-anchor="middle" dominant-baseline="central">感官问答</text>
+    </g>
+
+    <g class="g-blue">
+      <rect class="node" x="470" y="166" width="170" height="130" rx="20" stroke-width="0.5"/>
+      <text class="th hh" x="490" y="186" dominant-baseline="central">关卡数据层 · levels/</text>
+      <rect class="inner" x="490" y="200" width="130" height="36" rx="8" stroke-width="0.5"/>
+      <text class="th ii" x="555" y="212" text-anchor="middle" dominant-baseline="central">groups.js</text>
+      <text class="ts ms" x="555" y="226" text-anchor="middle" dominant-baseline="central">9 个分组</text>
+      <rect class="inner" x="490" y="242" width="130" height="36" rx="8" stroke-width="0.5"/>
+      <text class="th ii" x="555" y="254" text-anchor="middle" dominant-baseline="central">26 个关卡</text>
+      <text class="ts ms" x="555" y="268" text-anchor="middle" dominant-baseline="central">11 个数据文件</text>
+    </g>
+
+    <line class="arr" x1="464" y1="228" x2="406" y2="228" marker-end="url(#ah1)"/>
+    <text class="ts ms" x="435" y="212" text-anchor="middle" dominant-baseline="central">数据供给</text>
+
+    <line class="arr" x1="220" y1="298" x2="220" y2="328" marker-end="url(#ah1)"/>
+    <text class="ts ms" x="230" y="313" dominant-baseline="central">调用</text>
+
+    <g class="g-blue">
+      <rect class="node" x="40" y="336" width="600" height="140" rx="20" stroke-width="0.5"/>
+      <text class="th hh" x="60" y="356" dominant-baseline="central">引擎内核层 · shared/</text>
+      <rect class="inner" x="60" y="370" width="180" height="40" rx="8" stroke-width="0.5"/>
+      <text class="th ii" x="150" y="384" text-anchor="middle" dominant-baseline="central">core.js</text>
+      <text class="ts ms" x="150" y="400" text-anchor="middle" dominant-baseline="central">页面与状态</text>
+      <rect class="inner" x="250" y="370" width="180" height="40" rx="8" stroke-width="0.5"/>
+      <text class="th ii" x="340" y="384" text-anchor="middle" dominant-baseline="central">drag.js</text>
+      <text class="ts ms" x="340" y="400" text-anchor="middle" dominant-baseline="central">拖拽判定原语</text>
+      <rect class="inner" x="440" y="370" width="180" height="40" rx="8" stroke-width="0.5"/>
+      <text class="th ii" x="530" y="384" text-anchor="middle" dominant-baseline="central">audio.js</text>
+      <text class="ts ms" x="530" y="400" text-anchor="middle" dominant-baseline="central">音效与语音</text>
+      <rect class="inner" x="60" y="418" width="180" height="40" rx="8" stroke-width="0.5"/>
+      <text class="th ii" x="150" y="432" text-anchor="middle" dominant-baseline="central">parts.js</text>
+      <text class="ts ms" x="150" y="448" text-anchor="middle" dominant-baseline="central">图元与配色</text>
+      <rect class="inner" x="250" y="418" width="180" height="40" rx="8" stroke-width="0.5"/>
+      <text class="th ii" x="340" y="432" text-anchor="middle" dominant-baseline="central">art.js ×3</text>
+      <text class="ts ms" x="340" y="448" text-anchor="middle" dominant-baseline="central">复合图形</text>
+      <rect class="inner" x="440" y="418" width="180" height="40" rx="8" stroke-width="0.5"/>
+      <text class="th ii" x="530" y="432" text-anchor="middle" dominant-baseline="central">base.css</text>
+      <text class="ts ms" x="530" y="448" text-anchor="middle" dominant-baseline="central">舞台与 UI</text>
+    </g>
+
+    <line x1="520" y1="514" x2="520" y2="480" stroke="var(--border)" stroke-width="0.5" stroke-dasharray="3 3" fill="none"/>
+
+    <g class="g-gray">
+      <rect class="node" x="40" y="516" width="600" height="132" rx="20" stroke-width="0.5"/>
+      <text class="th hh" x="60" y="536" dominant-baseline="central">工程支撑层 · 不参与运行时</text>
+      <rect class="inner" x="60" y="552" width="132" height="44" rx="8" stroke-width="0.5"/>
+      <text class="th ii" x="126" y="567" text-anchor="middle" dominant-baseline="central">gen_audio.py</text>
+      <text class="ts ms" x="126" y="583" text-anchor="middle" dominant-baseline="central">语音生成</text>
+      <rect class="inner" x="202" y="552" width="132" height="44" rx="8" stroke-width="0.5"/>
+      <text class="th ii" x="268" y="567" text-anchor="middle" dominant-baseline="central">pack_single.py</text>
+      <text class="ts ms" x="268" y="583" text-anchor="middle" dominant-baseline="central">单文件打包</text>
+      <rect class="inner" x="344" y="552" width="132" height="44" rx="8" stroke-width="0.5"/>
+      <text class="th ii" x="410" y="567" text-anchor="middle" dominant-baseline="central">cdp_test.js</text>
+      <text class="ts ms" x="410" y="583" text-anchor="middle" dominant-baseline="central">57 项断言</text>
+      <rect class="inner" x="486" y="552" width="132" height="44" rx="8" stroke-width="0.5"/>
+      <text class="th ii" x="552" y="567" text-anchor="middle" dominant-baseline="central">docs/</text>
+      <text class="ts ms" x="552" y="583" text-anchor="middle" dominant-baseline="central">方案与笔记</text>
+      <rect class="inner" x="60" y="604" width="132" height="36" rx="8" stroke-width="0.5"/>
+      <text class="th ii" x="126" y="622" text-anchor="middle" dominant-baseline="central">audio 资产</text>
+      <rect class="inner" x="202" y="604" width="132" height="36" rx="8" stroke-width="0.5"/>
+      <text class="th ii" x="268" y="622" text-anchor="middle" dominant-baseline="central">dist/ 分发版</text>
+      <rect class="inner" x="344" y="604" width="132" height="36" rx="8" stroke-width="0.5"/>
+      <text class="th ii" x="410" y="622" text-anchor="middle" dominant-baseline="central">.shots/ 截图</text>
+      <rect class="inner" x="486" y="604" width="132" height="36" rx="8" stroke-width="0.5"/>
+      <text class="th ii" x="552" y="622" text-anchor="middle" dominant-baseline="central">本地存档</text>
+    </g>
+  </svg>
+</figure>
+
+<h2>各目录的职责边界</h2>
+<table>
+  <tr><th>目录</th><th>职责</th><th>能不能放具体游戏的内容</th></tr>
+  <tr><td><code>shared/</code></td><td>引擎：舞台、音频管线、拖拽原语、零件生成器</td><td><b>不能</b>。一旦出现具体游戏名，它就不再是内核</td></tr>
+  <tr><td><code>packs/</code></td><td>玩法模板：每种交互形态一份</td><td>只放玩法逻辑，不放关卡数据</td></tr>
+  <tr><td><code>levels/</code></td><td>内容数据：纯 JSON 兼容</td><td>只放数据，不写逻辑</td></tr>
+  <tr><td><code>games/</code></td><td>产品入口：页面壳 + 该产品专属资源</td><td>可以</td></tr>
+  <tr><td><code>tools/</code></td><td>流水线：语音生成、单文件打包、载具迁移</td><td>—</td></tr>
+  <tr><td><code>tests/</code></td><td>验收：CDP 真实指针拖拽回归</td><td>—</td></tr>
+  <tr><td><code>docs/</code></td><td>决策与历史</td><td>—</td></tr>
+</table>
+
+<!-- ============================================================ 图 2 -->
+<figure>
+  <figcaption><span class="n">图 2</span>单关卡运行时数据流</figcaption>
+  <p class="figsub">从选关到通关的调用链。核心驱动玩法包，玩法包注册拖拽钩子，拖拽原语反向回调玩法包——这是扩展玩法的唯一入口。</p>
+  <svg viewBox="0 0 680 476" width="100%" role="img" aria-labelledby="fig2t fig2d">
+    <title id="fig2t">单关卡运行时数据流</title>
+    <desc id="fig2d">从选关到通关的调用链：核心驱动玩法包，玩法包注册拖拽钩子，拖拽原语回调玩法包判定。</desc>
+    <defs>
+      <marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+
+    <g class="g-purple">
+      <rect class="node" x="40" y="40" width="180" height="56" rx="12" stroke-width="0.5"/>
+      <text class="th tt" x="130" y="60" text-anchor="middle" dominant-baseline="central">点击分组 / 关卡</text>
+      <text class="ts ss" x="130" y="78" text-anchor="middle" dominant-baseline="central">大厅卡片或 URL hash</text>
+    </g>
+    <line class="arr" x1="222" y1="68" x2="278" y2="68" marker-end="url(#ah2)"/>
+
+    <g class="g-purple">
+      <rect class="node" x="280" y="40" width="200" height="56" rx="12" stroke-width="0.5"/>
+      <text class="th tt" x="380" y="60" text-anchor="middle" dominant-baseline="central">core.js 播放关卡</text>
+      <text class="ts ss" x="380" y="78" text-anchor="middle" dominant-baseline="central">PH.playLevel 查包并重建场景</text>
+    </g>
+    <line class="arr" x1="482" y1="68" x2="538" y2="68" marker-end="url(#ah2)"/>
+
+    <g class="g-purple">
+      <rect class="node" x="540" y="40" width="100" height="56" rx="12" stroke-width="0.5"/>
+      <text class="th tt" x="590" y="60" text-anchor="middle" dominant-baseline="central">播语音</text>
+      <text class="ts ss" x="590" y="78" text-anchor="middle" dominant-baseline="central">开场引导</text>
+    </g>
+
+    <line class="arr" x1="380" y1="98" x2="380" y2="138" marker-end="url(#ah2)"/>
+
+    <g class="g-teal">
+      <rect class="node" x="40" y="140" width="200" height="56" rx="12" stroke-width="0.5"/>
+      <text class="th tt" x="140" y="160" text-anchor="middle" dominant-baseline="central">packs/ 玩法包</text>
+      <text class="ts ss" x="140" y="178" text-anchor="middle" dominant-baseline="central">create 布置场景与零件</text>
+    </g>
+    <line class="arr" x1="242" y1="168" x2="298" y2="168" marker-end="url(#ah2)"/>
+    <text class="ts ms" x="270" y="156" text-anchor="middle" dominant-baseline="central">注册</text>
+
+    <g class="g-teal">
+      <rect class="node" x="300" y="140" width="200" height="56" rx="12" stroke-width="0.5"/>
+      <text class="th tt" x="400" y="160" text-anchor="middle" dominant-baseline="central">drag.js 拖拽原语</text>
+      <text class="ts ss" x="400" y="178" text-anchor="middle" dominant-baseline="central">onHit / onDrop 判定钩子</text>
+    </g>
+    <line class="arr" x1="502" y1="168" x2="558" y2="168" marker-end="url(#ah2)"/>
+    <text class="ts ms" x="520" y="152" text-anchor="middle" dominant-baseline="central">回调</text>
+
+    <g class="g-teal">
+      <rect class="node" x="540" y="140" width="100" height="56" rx="12" stroke-width="0.5"/>
+      <text class="th tt" x="590" y="160" text-anchor="middle" dominant-baseline="central">音效反馈</text>
+      <text class="ts ss" x="590" y="178" text-anchor="middle" dominant-baseline="central">吸附或回位</text>
+    </g>
+
+    <path class="arr" d="M400 198 L400 232 L140 232 L140 262" marker-end="url(#ah2)"/>
+    <text class="ts ms" x="270" y="222" text-anchor="middle" dominant-baseline="central">放置成功 → 推进进度</text>
+
+    <g class="g-green">
+      <rect class="node" x="40" y="264" width="200" height="56" rx="12" stroke-width="0.5"/>
+      <text class="th tt" x="140" y="284" text-anchor="middle" dominant-baseline="central">满进度判定</text>
+      <text class="ts ss" x="140" y="302" text-anchor="middle" dominant-baseline="central">核心统一判定通关</text>
+    </g>
+    <line class="arr" x1="242" y1="292" x2="298" y2="292" marker-end="url(#ah2)"/>
+
+    <g class="g-green">
+      <rect class="node" x="300" y="264" width="200" height="56" rx="12" stroke-width="0.5"/>
+      <text class="th tt" x="400" y="284" text-anchor="middle" dominant-baseline="central">奖励页</text>
+      <text class="ts ss" x="400" y="302" text-anchor="middle" dominant-baseline="central">贴纸 + 通关语音</text>
+    </g>
+    <line class="arr" x1="502" y1="292" x2="558" y2="292" marker-end="url(#ah2)"/>
+
+    <g class="g-green">
+      <rect class="node" x="540" y="264" width="100" height="56" rx="12" stroke-width="0.5"/>
+      <text class="th tt" x="590" y="284" text-anchor="middle" dominant-baseline="central">写入进度</text>
+      <text class="ts ss" x="590" y="302" text-anchor="middle" dominant-baseline="central">收藏册解锁</text>
+    </g>
+
+    <g class="g-gray">
+      <rect class="node" x="40" y="352" width="600" height="104" rx="16" stroke-width="0.5"/>
+      <text class="th hh" x="60" y="372" dominant-baseline="central">关键约束</text>
+      <text class="ts ss" x="60" y="394" dominant-baseline="central">放置失败只安静回位，不给任何文字提示</text>
+      <text class="ts ss" x="60" y="412" dominant-baseline="central">共享层不得出现具体游戏名，否则不再是内核</text>
+      <text class="ts ss" x="60" y="430" dominant-baseline="central">新增玩法写进 packs/，不要改 shared/</text>
+    </g>
+  </svg>
+</figure>
+
+<h2>三个关键机制</h2>
+<h3>1. 玩法包注册表</h3>
+<p>每个玩法包通过 <code>PH.Packs.register(id, pack)</code> 注册。包的 <code>create(ctx)</code> 负责布置场景、生成零件、挂判定钩子。</p>
+<h3>2. 拖拽判定是反向回调</h3>
+<p><code>shared/drag.js</code> 只提供原语（槽位排布、零件创建、命中盒、挂载），具体「放对没有」由玩法包在 <code>onHit / onDrop / onAccepted</code> 里判定。这是唯一正确的扩展点。</p>
+<h3>3. 通关判定统一收在核心</h3>
+<p>各玩法包只管自己的进度推进，谁放满了由 <code>core.js</code> 统一触发奖励页，避免六个包各写一套通关逻辑。</p>
+
+<!-- ============================================================ 图 3 -->
+<figure>
+  <figcaption><span class="n">图 3</span>加新玩法 / 加新关卡的操作路径</figcaption>
+  <p class="figsub">两条路径最终汇合到同一收尾动作。路径 A 只动数据层，路径 B 需要新增文件并接入页面。</p>
+  <svg viewBox="0 0 680 696" width="100%" role="img" aria-labelledby="fig3t fig3d">
+    <title id="fig3t">加新玩法与加新关卡的操作路径</title>
+    <desc id="fig3d">左侧路径 A 加新关卡三步，右侧路径 B 加新玩法六步，最后汇合到打包与提交，下方列出四个易漏点。</desc>
+    <defs>
+      <marker id="ah3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+
+    <g class="g-green">
+      <rect class="node" x="40" y="40" width="290" height="44" rx="12" stroke-width="0.5"/>
+      <text class="th hh" x="185" y="57" text-anchor="middle" dominant-baseline="central">路径 A · 加新关卡</text>
+      <text class="ts ss" x="185" y="74" text-anchor="middle" dominant-baseline="central">约 10 分钟 · 只动数据层</text>
+    </g>
+    <g class="g-purple">
+      <rect class="node" x="350" y="40" width="290" height="44" rx="12" stroke-width="0.5"/>
+      <text class="th hh" x="495" y="57" text-anchor="middle" dominant-baseline="central">路径 B · 加新玩法</text>
+      <text class="ts ss" x="495" y="74" text-anchor="middle" dominant-baseline="central">半天 · 新增文件并接入页面</text>
+    </g>
+
+    <g class="g-green">
+      <rect class="node" x="40" y="100" width="290" height="56" rx="12" stroke-width="0.5"/>
+      <text class="th tt" x="185" y="118" text-anchor="middle" dominant-baseline="central">1 · levels/&lt;包名&gt;.js</text>
+      <text class="ts ss" x="185" y="136" text-anchor="middle" dominant-baseline="central">加一条关卡 JSON（严格 JSON 兼容）</text>
+    </g>
+    <line class="arr" x1="185" y1="158" x2="185" y2="174" marker-end="url(#ah3)"/>
+
+    <g class="g-green">
+      <rect class="node" x="40" y="176" width="290" height="56" rx="12" stroke-width="0.5"/>
+      <text class="th tt" x="185" y="194" text-anchor="middle" dominant-baseline="central">2 · py -3 tools/gen_audio.py</text>
+      <text class="ts ss" x="185" y="212" text-anchor="middle" dominant-baseline="central">按 voice 字段生成中英双语语音</text>
+    </g>
+    <line class="arr" x1="185" y1="234" x2="185" y2="250" marker-end="url(#ah3)"/>
+
+    <g class="g-green">
+      <rect class="node" x="40" y="252" width="290" height="56" rx="12" stroke-width="0.5"/>
+      <text class="th tt" x="185" y="270" text-anchor="middle" dominant-baseline="central">3 · node tests/cdp_test.js</text>
+      <text class="ts ss" x="185" y="288" text-anchor="middle" dominant-baseline="central">57 项断言必须全绿、零 JS 错误</text>
+    </g>
+
+    <g class="g-purple">
+      <rect class="node" x="350" y="100" width="290" height="44" rx="12" stroke-width="0.5"/>
+      <text class="th tt" x="495" y="114" text-anchor="middle" dominant-baseline="central">1 · packs/&lt;新玩法&gt;.js</text>
+      <text class="ts ss" x="495" y="131" text-anchor="middle" dominant-baseline="central">写机制包：PH.Packs.register</text>
+    </g>
+    <line class="arr" x1="495" y1="146" x2="495" y2="158" marker-end="url(#ah3)"/>
+
+    <g class="g-purple">
+      <rect class="node" x="350" y="160" width="290" height="44" rx="12" stroke-width="0.5"/>
+      <text class="th tt" x="495" y="174" text-anchor="middle" dominant-baseline="central">2 · shared/art.js</text>
+      <text class="ts ss" x="495" y="191" text-anchor="middle" dominant-baseline="central">PH.Art.register 注册图形</text>
+    </g>
+    <line class="arr" x1="495" y1="206" x2="495" y2="218" marker-end="url(#ah3)"/>
+
+    <g class="g-purple">
+      <rect class="node" x="350" y="220" width="290" height="44" rx="12" stroke-width="0.5"/>
+      <text class="th tt" x="495" y="234" text-anchor="middle" dominant-baseline="central">3 · index.html 补 script 标签</text>
+      <text class="ts ss" x="495" y="251" text-anchor="middle" dominant-baseline="central">新增文件不接入页面就等于没做</text>
+    </g>
+    <line class="arr" x1="495" y1="266" x2="495" y2="278" marker-end="url(#ah3)"/>
+
+    <g class="g-purple">
+      <rect class="node" x="350" y="280" width="290" height="44" rx="12" stroke-width="0.5"/>
+      <text class="th tt" x="495" y="294" text-anchor="middle" dominant-baseline="central">4 · levels/ + groups.js</text>
+      <text class="ts ss" x="495" y="311" text-anchor="middle" dominant-baseline="central">加关卡数据与分组入口</text>
+    </g>
+    <line class="arr" x1="495" y1="326" x2="495" y2="338" marker-end="url(#ah3)"/>
+
+    <g class="g-purple">
+      <rect class="node" x="350" y="340" width="290" height="44" rx="12" stroke-width="0.5"/>
+      <text class="th tt" x="495" y="354" text-anchor="middle" dominant-baseline="central">5 · py -3 tools/gen_audio.py</text>
+      <text class="ts ss" x="495" y="371" text-anchor="middle" dominant-baseline="central">生成中英双语语音</text>
+    </g>
+    <line class="arr" x1="495" y1="386" x2="495" y2="398" marker-end="url(#ah3)"/>
+
+    <g class="g-purple">
+      <rect class="node" x="350" y="400" width="290" height="44" rx="12" stroke-width="0.5"/>
+      <text class="th tt" x="495" y="414" text-anchor="middle" dominant-baseline="central">6 · node tests/cdp_test.js</text>
+      <text class="ts ss" x="495" y="431" text-anchor="middle" dominant-baseline="central">57 项断言必须全绿、零 JS 错误</text>
+    </g>
+
+    <path class="arr" d="M185 310 L185 458 L340 458"/>
+    <path class="arr" d="M495 446 L495 458 L340 458"/>
+    <path class="arr" d="M340 458 L340 474" marker-end="url(#ah3)"/>
+
+    <g class="g-blue">
+      <rect class="node" x="40" y="480" width="600" height="56" rx="14" stroke-width="0.5"/>
+      <text class="th tt" x="340" y="498" text-anchor="middle" dominant-baseline="central">共同收尾 · py -3 tools/pack_single.py → git commit</text>
+      <text class="ts ss" x="340" y="516" text-anchor="middle" dominant-baseline="central">dist/puzzle-hall.html 是刻意跟踪的交付物，重新打包后需一并提交</text>
+    </g>
+
+    <path d="M340 538 L340 560" stroke="var(--border)" stroke-width="0.5" stroke-dasharray="3 3" fill="none"/>
+
+    <g class="g-amber">
+      <rect class="node" x="40" y="562" width="600" height="114" rx="14" stroke-width="0.5"/>
+      <text class="th hh" x="60" y="582" dominant-baseline="central">四个易漏点</text>
+      <text class="ts ss" x="60" y="604" dominant-baseline="central">新增 packs/ 或 levels/ 文件后，必须在 index.html 补 script 标签</text>
+      <text class="ts ss" x="60" y="622" dominant-baseline="central">pack_single.py 只内联页面里已有的标签，漏加会静默跳过并漏进分发版</text>
+      <text class="ts ss" x="60" y="640" dominant-baseline="central">不要改 shared/ 实现新玩法：逻辑放 packs/，引擎留在 shared/</text>
+      <text class="ts ss" x="60" y="658" dominant-baseline="central">关卡数据须严格 JSON 兼容；台词写进 voice 字段，别手写语音映射表</text>
+    </g>
+  </svg>
+</figure>
+
+<h2>路径 A 详解：加一个关卡</h2>
+<p>关卡是纯数据。往 <code>levels/</code> 对应的包里加一条 JSON，再让脚本补语音、跑回归即可。</p>
+<pre><code>PH.Levels.registerAll([
+  {
+    "id": "snap-whale",          // 唯一 id，同时决定语音文件名
+    "pack": "snap",              // 指向 packs/ 里已注册的机制包
+    "group": "animal",           // 指向 groups.js 里已存在的分组
+    "art": "snap-whale",         // 指向 shared/art.js 里注册的图形
+    "theme": "blue",
+    "sticker": "whale",
+    "anim": "float",
+    "title": { "zh": "拼小鲸鱼", "en": "Build a Whale" },
+    "voice": {
+      "name":  { "zh": "小鲸鱼", "en": "whale" },
+      "intro": { "zh": "鲸鱼住在海里，它用尾巴轻轻摆动往前游。",
+                 "en": "Whales live in the sea and swim with their tails." }
+    }
+  }
+]);</code></pre>
+<p><code>voice</code> 字段是唯一的语音来源：<code>name</code> 生成 <code>name_&lt;id&gt;.mp3</code>，<code>intro</code> 生成 <code>intro_&lt;id&gt;.mp3</code>，中英各一份。<b>不要手写语音映射表。</b></p>
+
+<h2>路径 B 详解：加一个玩法</h2>
+<p>玩法包是一份交互模板。以吸附拼装 <code>packs/snap.js</code> 为骨架：</p>
+<pre><code>(function () {
+  'use strict';
+  var PH = window.PH = window.PH || {};
+
+  PH.Packs.register('snap', {
+    zh: '拼一拼', en: 'Build',
+
+    create: function (ctx) {
+      var lv = ctx.level;
+      var art = PH.Art.get(lv.art);          // 取图形定义
+      PH.Scene.set('Base', art.base);        // 铺底图
+
+      var total = art.parts.length;
+      var done = 0;
+      var slots = PH.Drag.traySlots(total);   // 托盘槽位
+
+      art.parts.forEach(function (p, i) {
+        var part = PH.Drag.makePart({
+          id: p.id, name: p.name, art: p.art,
+          layer: p.layer || 'over', z: i,
+          home: slots[i], dragScale: p.dragScale || 1.06
+        });
+        part.snapR = Math.max(85, Math.min(part.w, part.h) * 0.8);
+        part.snapTo = { x: part.cx, y: part.cy };
+        PH.Drag.addGhost(part, p.art, 'GhostOver');  // 落点轮廓
+        PH.Drag.mount(part, i);
+      });
+
+      PH.Drag.onHit = function (part) {        // 命中判定
+        return PH.dist(part.center.x, part.center.y, part.cx, part.cy) <= part.snapR
+          ? { type: 'target' } : null;
+      };
+      PH.Drag.onDrop = function () { return 'accept'; };
+      PH.Drag.onAccepted = function () {        // 放置成功
+        done++;
+        ctx.setProgress(done, total);
+        if (done >= total) setTimeout(function () { ctx.onWin(); }, 500);
+      };
+      ctx.setProgress(0, total);
+    },
+
+    hint: function () { /* 提示：找一个未吸附的零件 */ }
+  });
+})();</code></pre>
+<p><code>ctx</code> 由核心注入，包含 <code>level</code>、<code>setProgress</code>、<code>onWin</code>、<code>sfx</code>、<code>voice</code>、<code>onReset</code> 等，别直接操作 DOM 状态。</p>
+
+<h3>可用的 ctx 能力</h3>
+<table>
+  <tr><th>字段</th><th>用途</th></tr>
+  <tr><td><code>ctx.level</code></td><td>当前关卡数据</td></tr>
+  <tr><td><code>ctx.setProgress(n, total)</code></td><td>更新进度条</td></tr>
+  <tr><td><code>ctx.onWin()</code></td><td>触发通关（核心统一处理奖励页）</td></tr>
+  <tr><td><code>ctx.showHintText(text, on)</code></td><td>提示文字</td></tr>
+  <tr><td><code>ctx.fxAt(cx, cy)</code></td><td>在指定位置播放特效</td></tr>
+  <tr><td><code>ctx.sfx.click / snap / hint / win</code></td><td>音效</td></tr>
+  <tr><td><code>ctx.voice.encourage() / hint()</code></td><td>语音</td></tr>
+  <tr><td><code>ctx.onReset()</code></td><td>重置本关</td></tr>
+</table>
+
+<h2>验收：57 项断言</h2>
+<pre><code># 另开一个终端起服务
+py -3 -m http.server 8767 --bind 127.0.0.1
+
+# 跑回归（无头 Chrome + CDP 真实指针拖拽）
+node tests/cdp_test.js http://127.0.0.1:8767</code></pre>
+<p>期望结尾是 <code>57/57 通过</code> 且 <code>JS 错误: 无</code>。<b>回归失败时先别改代码</b>——它会告诉你是哪一块坏了。</p>
+<div class="note">
+  <b>新玩法要怎么进回归？</b> 在 <code>tests/cdp_test.js</code> 里加一组断言：进关卡 → 拖到正确位置 → 断言 <code>PH.Drag.parts</code> 的 <code>snapped</code> 数 → 断言页面进入 <code>reward</code>。
+  现有断言的写法可参考 <code>snap</code>（吸附）、<code>place</code>（投放）、<code>link</code>（连通）三组。
+</div>
+
+<h2>必须守住的红线</h2>
+<ol>
+  <li><b>适龄安全（硬性）</b>：禁止任何负面文字、红叉、扣分、倒计时、排行榜、闪烁、广告外链。</li>
+  <li><b>放置失败要安静回位</b>，不给任何文字提示——3 岁的孩子读不懂「不对」，只会挫败。</li>
+  <li><b><code>file://</code> 兼容</b>：不用 ES Module、不用 <code>fetch</code>，关卡数据必须写成 <code>.js</code> 挂全局变量。</li>
+  <li><b>画风统一</b>：所有图形用 <code>shared/parts.js</code> 的图元拼，别手写 SVG。</li>
+  <li><b>改动必须跑回归</b>：57 项断言不是形式。</li>
+</ol>
+
+<h2>常用命令速查</h2>
+<table>
+  <tr><th>目的</th><th>命令</th></tr>
+  <tr><td>本地起服务</td><td><code>py -3 -m http.server 8767 --bind 127.0.0.1</code></td></tr>
+  <tr><td>交互回归</td><td><code>node tests/cdp_test.js http://127.0.0.1:8767</code></td></tr>
+  <tr><td>语音（先看计划）</td><td><code>py -3 tools/gen_audio.py --list</code></td></tr>
+  <tr><td>语音（补缺失）</td><td><code>py -3 tools/gen_audio.py</code></td></tr>
+  <tr><td>语音（强制重生成）</td><td><code>py -3 tools/gen_audio.py --force</code></td></tr>
+  <tr><td>单文件分发版</td><td><code>py -3 tools/pack_single.py</code></td></tr>
+  <tr><td>调试直达某关</td><td><code>games/vehicle-puzzle/index.html#machine-gear</code></td></tr>
+</table>
+
+<footer>
+  生成于 2026-12-11 · 内容依据仓库实际代码核对（关卡数按 <code>levels/*.js</code> 顶层条目统计）<br>
+  配套文档：<code>README.md</code>（总说明）· <code>docs/PROJECT_NOTES.md</code>（阶段总结）· <code>docs/多机制接入的架构方案.md</code>（方案与实现差异）· <code>games/vehicle-puzzle/README.md</code>（各包字段用法）
+</footer>
+
+</div>
+</body>
+</html>

@@ -27,6 +27,7 @@ CORE = [
     '../../shared/parts.js',
     '../../shared/art.js',
     '../../shared/art.transport.js',
+    '../../shared/art.animals.js',
     '../../shared/img/art-data.js',
     '../../shared/art.img.js',
     '../../shared/drag.js',

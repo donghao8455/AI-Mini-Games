@@ -40,5 +40,40 @@ PH.Levels.registerAll([
     "source": { "r": 2, "c": 0, "dir": "E", "kind": "battery" },
     "target": { "r": 1, "c": 3, "dir": "W", "kind": "bulb" },
     "pipes": ["WN", "SE", "EW"]
+  },
+  {
+    "id": "link-up",
+    "pack": "link",
+    "group": "cause",
+    "theme": "blue",
+    "sticker": "pipe",
+    "anim": "hop",
+    "title": { "zh": "往上送水", "en": "Send It Up" },
+    "voice": {
+      "name": { "zh": "往上送水", "en": "Send It Up" },
+      "intro": { "zh": "这一次水要往上流，想办法把它送到高处。", "en": "This time the water has to go up. Find a way!" }
+    },
+    "grid": { "cols": 4, "rows": 3, "cell": 110, "x": 320, "y": 139 },
+    "source": { "r": 2, "c": 0, "dir": "E" },
+    "target": { "r": 0, "c": 3, "dir": "W" },
+    "pipes": ["EW", "NS", "WN", "SE"]
+  },
+  {
+    "id": "link-wire-snail",
+    "pack": "link",
+    "group": "cause",
+    "theme": "green",
+    "variant": "wire",
+    "sticker": "light",
+    "anim": "sway",
+    "title": { "zh": "蜗牛回家", "en": "Light for the Snail" },
+    "voice": {
+      "name": { "zh": "蜗牛回家", "en": "Light for the Snail" },
+      "intro": { "zh": "蜗牛怕黑，快把小灯接亮送它回家。", "en": "The snail is scared of the dark. Light the way home!" }
+    },
+    "grid": { "cols": 4, "rows": 4, "cell": 100, "x": 330, "y": 139 },
+    "source": { "r": 3, "c": 0, "dir": "N", "kind": "battery" },
+    "target": { "r": 3, "c": 3, "dir": "W", "kind": "bulb" },
+    "pipes": ["EW", "ES", "NE", "SW"]
   }
 ]);

@@ -397,6 +397,303 @@ PH.ArtData = {
     512,
     314
    ]
+  },
+  "rabbit": {
+   "src": "item_rabbit.webp",
+   "cx": 0.0,
+   "cy": -23.0,
+   "w": 88.0,
+   "h": 133.0,
+   "px": [
+    339,
+    512
+   ]
+  },
+  "bird": {
+   "src": "item_bird.webp",
+   "cx": -15.0,
+   "cy": -3.0,
+   "w": 99.8,
+   "h": 94.0,
+   "px": [
+    512,
+    482
+   ]
+  },
+  "frog": {
+   "src": "item_frog.webp",
+   "cx": 0.0,
+   "cy": -7.0,
+   "w": 92.0,
+   "h": 87.3,
+   "px": [
+    512,
+    486
+   ]
+  },
+  "butterfly": {
+   "src": "item_butterfly.webp",
+   "cx": 0.0,
+   "cy": -8.8,
+   "w": 84.6,
+   "h": 69.2,
+   "px": [
+    512,
+    419
+   ]
+  },
+  "turtle": {
+   "src": "item_turtle.webp",
+   "cx": 14.0,
+   "cy": 7.0,
+   "w": 112.8,
+   "h": 86.0,
+   "px": [
+    512,
+    390
+   ]
+  },
+  "pig": {
+   "src": "item_pig.webp",
+   "cx": 0.0,
+   "cy": -9.0,
+   "w": 92.0,
+   "h": 68.5,
+   "px": [
+    512,
+    381
+   ]
+  },
+  "crab": {
+   "src": "item_crab.webp",
+   "cx": 0.0,
+   "cy": 2.5,
+   "w": 108.0,
+   "h": 81.8,
+   "px": [
+    512,
+    388
+   ]
+  },
+  "egg": {
+   "src": "item_egg.webp",
+   "cx": 0.0,
+   "cy": 1.0,
+   "w": 68.0,
+   "h": 89.6,
+   "px": [
+    389,
+    512
+   ]
+  },
+  "mushroom": {
+   "src": "item_mushroom.webp",
+   "cx": 0.0,
+   "cy": -2.0,
+   "w": 79.7,
+   "h": 76.0,
+   "px": [
+    512,
+    488
+   ]
+  },
+  "cake": {
+   "src": "item_cake.webp",
+   "cx": 0.0,
+   "cy": -3.8,
+   "w": 63.5,
+   "h": 79.6,
+   "px": [
+    409,
+    512
+   ]
+  },
+  "grape": {
+   "src": "item_grape.webp",
+   "cx": 0.0,
+   "cy": -4.2,
+   "w": 92.0,
+   "h": 98.9,
+   "px": [
+    476,
+    512
+   ]
+  },
+  "carrot": {
+   "src": "item_carrot.webp",
+   "cx": 0.0,
+   "cy": -7.0,
+   "w": 59.9,
+   "h": 118.0,
+   "px": [
+    260,
+    512
+   ]
+  },
+  "tomato": {
+   "src": "item_tomato.webp",
+   "cx": 0.0,
+   "cy": -1.0,
+   "w": 84.0,
+   "h": 80.6,
+   "px": [
+    512,
+    491
+   ]
+  },
+  "cookie": {
+   "src": "item_cookie.webp",
+   "cx": 0.0,
+   "cy": 0.0,
+   "w": 80.0,
+   "h": 79.4,
+   "px": [
+    512,
+    508
+   ]
+  },
+  "iceCream": {
+   "src": "item_iceCream.webp",
+   "cx": 0.0,
+   "cy": 3.0,
+   "w": 59.1,
+   "h": 122.0,
+   "px": [
+    248,
+    512
+   ]
+  },
+  "umbrella": {
+   "src": "item_umbrella.webp",
+   "cx": 0.0,
+   "cy": 15.2,
+   "w": 94.4,
+   "h": 94.3,
+   "px": [
+    512,
+    511
+   ]
+  },
+  "shoe": {
+   "src": "item_shoe.webp",
+   "cx": 2.5,
+   "cy": 10.0,
+   "w": 69.5,
+   "h": 36.0,
+   "px": [
+    512,
+    265
+   ]
+  },
+  "cup": {
+   "src": "item_cup.webp",
+   "cx": 9.1,
+   "cy": -7.0,
+   "w": 82.2,
+   "h": 88.0,
+   "px": [
+    478,
+    512
+   ]
+  },
+  "lamp": {
+   "src": "item_lamp.webp",
+   "cx": 0.0,
+   "cy": 12.0,
+   "w": 68.0,
+   "h": 79.6,
+   "px": [
+    437,
+    512
+   ]
+  },
+  "book": {
+   "src": "item_book.webp",
+   "cx": 0.0,
+   "cy": 0.0,
+   "w": 65.9,
+   "h": 68.0,
+   "px": [
+    496,
+    512
+   ]
+  },
+  "kite": {
+   "src": "item_kite.webp",
+   "cx": 0.0,
+   "cy": 23.0,
+   "w": 66.7,
+   "h": 138.0,
+   "px": [
+    247,
+    512
+   ]
+  },
+  "bell": {
+   "src": "item_bell.webp",
+   "cx": 0.0,
+   "cy": 14.5,
+   "w": 58.2,
+   "h": 73.0,
+   "px": [
+    408,
+    512
+   ]
+  },
+  "moon": {
+   "src": "item_moon.webp",
+   "cx": -5.5,
+   "cy": 0.0,
+   "w": 47.0,
+   "h": 48.2,
+   "px": [
+    500,
+    512
+   ]
+  },
+  "raindrop": {
+   "src": "item_raindrop.webp",
+   "cx": 0.0,
+   "cy": 2.0,
+   "w": 52.0,
+   "h": 76.5,
+   "px": [
+    348,
+    512
+   ]
+  },
+  "snowman": {
+   "src": "item_snowman.webp",
+   "cx": 0.0,
+   "cy": -3.0,
+   "w": 68.0,
+   "h": 82.8,
+   "px": [
+    420,
+    512
+   ]
+  },
+  "leaf": {
+   "src": "item_leaf.webp",
+   "cx": 0.0,
+   "cy": 0.0,
+   "w": 55.6,
+   "h": 83.6,
+   "px": [
+    341,
+    512
+   ]
+  },
+  "snail": {
+   "src": "item_snail.webp",
+   "cx": 7.0,
+   "cy": -12.0,
+   "w": 87.7,
+   "h": 76.0,
+   "px": [
+    512,
+    444
+   ]
   }
  },
  "levels": {
@@ -1221,6 +1518,396 @@ PH.ArtData = {
      "px": [
       73,
       97
+     ]
+    }
+   ]
+  },
+  "snap-cat": {
+   "base": {
+    "src": "lv_snap-cat.webp",
+    "x": 371.5,
+    "y": 149.5,
+    "w": 353.0,
+    "h": 313.5,
+    "px": [
+     706,
+     627
+    ]
+   },
+   "parts": [
+    {
+     "id": "tail",
+     "name": "尾巴",
+     "z": 0,
+     "dragScale": 0,
+     "src": "lv_snap-cat__tail.webp",
+     "x": 637.0,
+     "y": 319.0,
+     "w": 92.0,
+     "h": 93.0,
+     "px": [
+      184,
+      186
+     ]
+    },
+    {
+     "id": "head",
+     "name": "脑袋",
+     "z": 0,
+     "dragScale": 0,
+     "src": "lv_snap-cat__head.webp",
+     "x": 445.0,
+     "y": 145.0,
+     "w": 190.0,
+     "h": 194.0,
+     "px": [
+      380,
+      388
+     ]
+    },
+    {
+     "id": "paw",
+     "name": "爪子",
+     "z": 0,
+     "dragScale": 0,
+     "src": "lv_snap-cat__paw.webp",
+     "x": 367.0,
+     "y": 396.0,
+     "w": 86.0,
+     "h": 68.0,
+     "px": [
+      172,
+      136
+     ]
+    }
+   ]
+  },
+  "snap-dog": {
+   "base": {
+    "src": "lv_snap-dog.webp",
+    "x": 423.5,
+    "y": 147.5,
+    "w": 283.5,
+    "h": 321.0,
+    "px": [
+     567,
+     642
+    ]
+   },
+   "parts": [
+    {
+     "id": "head",
+     "name": "脑袋",
+     "z": 0,
+     "dragScale": 0,
+     "src": "lv_snap-dog__head.webp",
+     "x": 420.0,
+     "y": 143.0,
+     "w": 240.0,
+     "h": 166.0,
+     "px": [
+      480,
+      332
+     ]
+    },
+    {
+     "id": "tail",
+     "name": "尾巴",
+     "z": 0,
+     "dragScale": 0,
+     "src": "lv_snap-dog__tail.webp",
+     "x": 639.0,
+     "y": 251.0,
+     "w": 73.0,
+     "h": 90.0,
+     "px": [
+      146,
+      180
+     ]
+    },
+    {
+     "id": "leg",
+     "name": "腿",
+     "z": 0,
+     "dragScale": 0,
+     "src": "lv_snap-dog__leg.webp",
+     "x": 499.0,
+     "y": 401.0,
+     "w": 50.0,
+     "h": 72.0,
+     "px": [
+      100,
+      144
+     ]
+    }
+   ]
+  },
+  "snap-rabbit": {
+   "base": {
+    "src": "lv_snap-rabbit.webp",
+    "x": 451.0,
+    "y": 153.5,
+    "w": 177.5,
+    "h": 309.5,
+    "px": [
+     355,
+     619
+    ]
+   },
+   "parts": [
+    {
+     "id": "head",
+     "name": "脑袋",
+     "z": 0,
+     "dragScale": 0,
+     "src": "lv_snap-rabbit__head.webp",
+     "x": 469.0,
+     "y": 149.0,
+     "w": 142.0,
+     "h": 198.0,
+     "px": [
+      284,
+      396
+     ]
+    },
+    {
+     "id": "foot",
+     "name": "小脚",
+     "z": 0,
+     "dragScale": 0,
+     "src": "lv_snap-rabbit__foot.webp",
+     "x": 445.0,
+     "y": 413.0,
+     "w": 190.0,
+     "h": 54.0,
+     "px": [
+      380,
+      108
+     ]
+    }
+   ]
+  },
+  "snap-bird": {
+   "base": {
+    "src": "lv_snap-bird.webp",
+    "x": 421.0,
+    "y": 181.0,
+    "w": 220.5,
+    "h": 255.5,
+    "px": [
+     441,
+     511
+    ]
+   },
+   "parts": [
+    {
+     "id": "head",
+     "name": "脑袋",
+     "z": 0,
+     "dragScale": 0,
+     "src": "lv_snap-bird__head.webp",
+     "x": 351.5,
+     "y": 177.0,
+     "w": 183.5,
+     "h": 134.0,
+     "px": [
+      367,
+      268
+     ]
+    },
+    {
+     "id": "wing",
+     "name": "翅膀",
+     "z": 0,
+     "dragScale": 0,
+     "src": "lv_snap-bird__wing.webp",
+     "x": 481.0,
+     "y": 301.5,
+     "w": 96.0,
+     "h": 60.0,
+     "px": [
+      192,
+      120
+     ]
+    },
+    {
+     "id": "tail",
+     "name": "尾羽",
+     "z": 0,
+     "dragScale": 0,
+     "src": "lv_snap-bird__tail.webp",
+     "x": 613.0,
+     "y": 307.5,
+     "w": 98.0,
+     "h": 66.5,
+     "px": [
+      196,
+      133
+     ]
+    }
+   ]
+  },
+  "snap-butterfly": {
+   "base": {
+    "src": "lv_snap-butterfly.webp",
+    "x": 443.0,
+    "y": 201.0,
+    "w": 194.0,
+    "h": 153.0,
+    "px": [
+     388,
+     306
+    ]
+   },
+   "parts": [
+    {
+     "id": "head",
+     "name": "脑袋",
+     "z": 0,
+     "dragScale": 0,
+     "src": "lv_snap-butterfly__head.webp",
+     "x": 473.0,
+     "y": 196.5,
+     "w": 134.0,
+     "h": 94.0,
+     "px": [
+      268,
+      188
+     ]
+    },
+    {
+     "id": "spot",
+     "name": "花纹",
+     "z": 0,
+     "dragScale": 0,
+     "src": "lv_snap-butterfly__spot.webp",
+     "x": 402.5,
+     "y": 252.5,
+     "w": 275.0,
+     "h": 59.0,
+     "px": [
+      550,
+      118
+     ]
+    }
+   ]
+  },
+  "snap-frog": {
+   "base": {
+    "src": "lv_snap-frog.webp",
+    "x": 399.0,
+    "y": 170.5,
+    "w": 281.5,
+    "h": 299.0,
+    "px": [
+     563,
+     598
+    ]
+   },
+   "parts": [
+    {
+     "id": "head",
+     "name": "脑袋",
+     "z": 0,
+     "dragScale": 0,
+     "src": "lv_snap-frog__head.webp",
+     "x": 457.0,
+     "y": 166.0,
+     "w": 166.0,
+     "h": 167.0,
+     "px": [
+      332,
+      334
+     ]
+    },
+    {
+     "id": "foot",
+     "name": "脚丫",
+     "z": 0,
+     "dragScale": 0,
+     "src": "lv_snap-frog__foot.webp",
+     "x": 390.5,
+     "y": 428.5,
+     "w": 299.0,
+     "h": 45.0,
+     "px": [
+      598,
+      90
+     ]
+    }
+   ]
+  },
+  "snap-face": {
+   "base": {
+    "src": "lv_snap-face.webp",
+    "x": 391.0,
+    "y": 159.0,
+    "w": 297.5,
+    "h": 301.5,
+    "px": [
+     595,
+     603
+    ]
+   },
+   "parts": [
+    {
+     "id": "eyeL",
+     "name": "左眼睛",
+     "z": 0,
+     "dragScale": 0,
+     "src": "lv_snap-face__eyeL.webp",
+     "x": 455.5,
+     "y": 231.5,
+     "w": 65.0,
+     "h": 65.0,
+     "px": [
+      130,
+      130
+     ]
+    },
+    {
+     "id": "eyeR",
+     "name": "右眼睛",
+     "z": 0,
+     "dragScale": 0,
+     "src": "lv_snap-face__eyeR.webp",
+     "x": 559.5,
+     "y": 231.5,
+     "w": 65.0,
+     "h": 65.0,
+     "px": [
+      130,
+      130
+     ]
+    },
+    {
+     "id": "nose",
+     "name": "鼻子",
+     "z": 0,
+     "dragScale": 0,
+     "src": "lv_snap-face__nose.webp",
+     "x": 525.5,
+     "y": 287.5,
+     "w": 29.0,
+     "h": 43.0,
+     "px": [
+      58,
+      86
+     ]
+    },
+    {
+     "id": "mouth",
+     "name": "嘴巴",
+     "z": 0,
+     "dragScale": 0,
+     "src": "lv_snap-face__mouth.webp",
+     "x": 488.5,
+     "y": 350.5,
+     "w": 103.0,
+     "h": 41.5,
+     "px": [
+      206,
+      83
      ]
     }
    ]

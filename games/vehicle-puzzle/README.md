@@ -55,7 +55,7 @@ GUI-AI-Mini-Games/
 - `index.html#snap-whale` / `#snap-body` / `#place-sort` / `#pattern-abab` / `#pattern-aabb` / `#count-apple` / `#count-fish` / `#free-scene` / `#free-space` / `#free-ocean` / `#link-water` / `#link-light` / `#machine-gear` / `#machine-ladder` / `#emotion-rain` / `#emotion-gift` / `#emotion-bed` / `#emotion-proud` / `#sense-shadow` → 直接进入对应关卡
 - `index.html#animal` / `#logic` / `#pattern` / `#count` / `#observe` / `#body` / `#cause` / `#create` → 直接进入对应分组列表
 
-## 五个机制包
+## 六个机制包
 
 | pack | 交互形态 | 已实现的机制 | 主训思维 | 尚未实现 |
 | --- | --- | --- | --- | --- |
@@ -76,7 +76,7 @@ GUI-AI-Mini-Games/
 - 列数公式 `cols ≈ √(n × 盒宽 / 盒高)`，网格接近正方形、行列均衡，且一屏放得下（无需滚动）。
 - 大厅 9 个分组 → 5 列 2 行；关卡列表 7 关 → 5 列 2 行 —— **两者卡片尺寸完全相同**（12.9u），
   页面切换时视觉连续。
-- 收藏册 26 格 → 9 列 3 行，保留「贴纸格」语义（已通关显示作品，未通关显示剪影占位）。
+- 收藏册 68 格 → 均衡网格自动布局，保留「贴纸格」语义（已通关显示作品，未通关显示剪影占位）。
 - 卡片信息：大厅显示「N 个关卡」，关卡列表不显示（进去后数量已无意义）。
 - **pad 适配**：按下缩放至 0.93 + 点击音效；`hover` 规则包在 `@media (hover: hover)` 内，
   触屏上不会残留高亮；卡片带 `touch-action: manipulation` 去掉点击延迟。

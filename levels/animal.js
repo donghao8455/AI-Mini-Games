@@ -89,5 +89,19 @@ PH.Levels.registerAll([
       "name": { "zh": "青蛙", "en": "frog" },
       "intro": { "zh": "青蛙的眼睛鼓鼓的，跳起来扑通扑通。", "en": "The frog has big round eyes and hops." }
     }
+  },
+  {
+    "id": "snap-turtle",
+    "pack": "snap",
+    "group": "animal",
+    "art": "snap-turtle",
+    "theme": "green",
+    "sticker": "turtle",
+    "anim": "sway",
+    "title": { "zh": "拼小乌龟", "en": "Build a Turtle" },
+    "voice": {
+      "name": { "zh": "小乌龟", "en": "turtle" },
+      "intro": { "zh": "小乌龟背着圆圆的硬壳，伸出脑袋慢慢爬。", "en": "The turtle carries a round shell and pokes out its head." }
+    }
   }
 ]);

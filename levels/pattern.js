@@ -60,11 +60,11 @@ PH.Levels.registerAll([
         "x": 540,
         "y": 300,
         "h": 190,
-        "label": { "zh": "圆圆方方，圆圆方方……", "en": "Round, square, round, square..." },
+        "label": { "zh": "圆圆方方，圆圆方方……", "en": "Circle, circle, square, square..." },
         "slots": [
           { "slotId": "s1", "x": 250, "y": 300, "item": "dot", "accept": ["dot"] },
-          { "slotId": "s2", "x": 395, "y": 300, "item": "square", "accept": ["square"] },
-          { "slotId": "s3", "x": 540, "y": 300, "item": "dot", "accept": ["dot"] },
+          { "slotId": "s2", "x": 395, "y": 300, "item": "dot", "accept": ["dot"] },
+          { "slotId": "s3", "x": 540, "y": 300, "item": "square", "accept": ["square"] },
           { "slotId": "s4", "x": 685, "y": 300, "item": "square", "accept": ["square"] },
           { "slotId": "s5", "x": 830, "y": 300, "accept": ["dot"] }
         ]
@@ -214,6 +214,111 @@ PH.Levels.registerAll([
       { "id": "cand-tomato", "kind": "tomato", "art": "tomato" },
       { "id": "cand-leaf", "kind": "leaf", "art": "leaf" },
       { "id": "cand-grape", "kind": "grape", "art": "grape" }
+    ]
+  },
+  {
+    "id": "pattern-aabb-fruit",
+    "pack": "place",
+    "group": "pattern",
+    "theme": "orange",
+    "sticker": "pattern",
+    "anim": "hop",
+    "title": { "zh": "水果成对", "en": "Fruit in Pairs" },
+    "voice": {
+      "name": { "zh": "水果成对", "en": "Fruit in Pairs" },
+      "intro": { "zh": "两个苹果，两个柠檬，下一组要从两个苹果开始。", "en": "Two apples, two lemons. The next group starts with two apples." }
+    },
+    "zones": [
+      {
+        "id": "row1",
+        "type": "seq",
+        "x": 540,
+        "y": 300,
+        "h": 190,
+        "label": { "zh": "苹果苹果柠檬柠檬，下一个是谁？", "en": "Apple, apple, lemon, lemon. What comes next?" },
+        "slots": [
+          { "slotId": "s1", "x": 250, "y": 300, "item": "apple", "accept": ["apple"] },
+          { "slotId": "s2", "x": 395, "y": 300, "item": "apple", "accept": ["apple"] },
+          { "slotId": "s3", "x": 540, "y": 300, "item": "lemon", "accept": ["lemon"] },
+          { "slotId": "s4", "x": 685, "y": 300, "item": "lemon", "accept": ["lemon"] },
+          { "slotId": "s5", "x": 830, "y": 300, "accept": ["apple"] }
+        ]
+      }
+    ],
+    "items": [
+      { "id": "cand-apple", "kind": "apple", "art": "apple" },
+      { "id": "cand-lemon", "kind": "lemon", "art": "lemon" },
+      { "id": "cand-berry", "kind": "berry", "art": "berry" }
+    ]
+  },
+  {
+    "id": "pattern-abb-animal",
+    "pack": "place",
+    "group": "pattern",
+    "theme": "pink",
+    "sticker": "pattern",
+    "anim": "sway",
+    "title": { "zh": "猫狗排队", "en": "Cat and Dog Line" },
+    "voice": {
+      "name": { "zh": "猫狗排队", "en": "Cat and Dog Line" },
+      "intro": { "zh": "一只小猫后面跟着两只小狗，照着这个顺序接着排。", "en": "One cat is followed by two dogs. Keep that pattern going." }
+    },
+    "zones": [
+      {
+        "id": "row1",
+        "type": "seq",
+        "x": 540,
+        "y": 300,
+        "h": 190,
+        "label": { "zh": "猫狗狗，猫……下一个是第几只小狗？", "en": "Cat, dog, dog, cat... which dog comes next?" },
+        "slots": [
+          { "slotId": "s1", "x": 250, "y": 300, "item": "cat", "accept": ["cat"] },
+          { "slotId": "s2", "x": 395, "y": 300, "item": "dog", "accept": ["dog"] },
+          { "slotId": "s3", "x": 540, "y": 300, "item": "dog", "accept": ["dog"] },
+          { "slotId": "s4", "x": 685, "y": 300, "item": "cat", "accept": ["cat"] },
+          { "slotId": "s5", "x": 830, "y": 300, "accept": ["dog"] }
+        ]
+      }
+    ],
+    "items": [
+      { "id": "cand-cat", "kind": "cat", "art": "cat" },
+      { "id": "cand-dog", "kind": "dog", "art": "dog" },
+      { "id": "cand-duck", "kind": "duck", "art": "duck" }
+    ]
+  },
+  {
+    "id": "pattern-two-spaces",
+    "pack": "place",
+    "group": "pattern",
+    "theme": "cyan",
+    "sticker": "pattern",
+    "anim": "float",
+    "title": { "zh": "补两格", "en": "Fill Two Spaces" },
+    "voice": {
+      "name": { "zh": "补两格", "en": "Fill Two Spaces" },
+      "intro": { "zh": "这次有两个空位，先看圆形和方形怎样交替，再把它们都补好。", "en": "There are two spaces. See how circles and squares take turns, then fill both." }
+    },
+    "zones": [
+      {
+        "id": "row1",
+        "type": "seq",
+        "x": 540,
+        "y": 300,
+        "h": 190,
+        "label": { "zh": "圆方圆，接着是两个什么图形？", "en": "Circle, square, circle. Which two shapes come next?" },
+        "slots": [
+          { "slotId": "s1", "x": 250, "y": 300, "item": "dot", "accept": ["dot"] },
+          { "slotId": "s2", "x": 395, "y": 300, "item": "square", "accept": ["square"] },
+          { "slotId": "s3", "x": 540, "y": 300, "item": "dot", "accept": ["dot"] },
+          { "slotId": "s4", "x": 685, "y": 300, "accept": ["square"] },
+          { "slotId": "s5", "x": 830, "y": 300, "accept": ["dot"] }
+        ]
+      }
+    ],
+    "items": [
+      { "id": "cand-dot", "kind": "dot", "art": "dot" },
+      { "id": "cand-square", "kind": "square", "art": "square" },
+      { "id": "cand-heart", "kind": "heart", "art": "heart" }
     ]
   }
 ]);

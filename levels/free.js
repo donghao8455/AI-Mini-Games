@@ -131,5 +131,26 @@ PH.Levels.registerAll([
       { "id": "shoe" },
       { "id": "duck" }
     ]
+  },
+  {
+    "id": "free-zoo",
+    "pack": "free",
+    "group": "create",
+    "theme": "green",
+    "sticker": "panda",
+    "anim": "hop",
+    "title": { "zh": "动物园拼贴", "en": "Zoo Collage" },
+    "voice": {
+      "name": { "zh": "动物园拼贴", "en": "Zoo Collage" },
+      "intro": { "zh": "大象、熊猫和企鹅来到动物园，给它们安排一个漂亮的新家吧。", "en": "The elephant, panda and penguin are at the zoo. Make them a lovely new home!" }
+    },
+    "board": { "x": 230, "y": 130, "w": 620, "h": 350 },
+    "pieces": [
+      { "id": "elephant" },
+      { "id": "panda" },
+      { "id": "penguin" },
+      { "id": "tree" },
+      { "id": "flower" }
+    ]
   }
 ]);

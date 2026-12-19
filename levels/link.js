@@ -75,5 +75,22 @@ PH.Levels.registerAll([
     "source": { "r": 3, "c": 0, "dir": "N", "kind": "battery" },
     "target": { "r": 3, "c": 3, "dir": "W", "kind": "bulb" },
     "pipes": ["EW", "ES", "NE", "SW"]
+  },
+  {
+    "id": "link-zigzag",
+    "pack": "link",
+    "group": "cause",
+    "theme": "cyan",
+    "sticker": "pipe",
+    "anim": "float",
+    "title": { "zh": "转弯的水管", "en": "The Turning Pipes" },
+    "voice": {
+      "name": { "zh": "转弯的水管", "en": "The Turning Pipes" },
+      "intro": { "zh": "水管要转两个弯，才能把水源和高处的花盆接起来。", "en": "The pipes need to turn twice to bring water to the flower." }
+    },
+    "grid": { "cols": 4, "rows": 4, "cell": 100, "x": 330, "y": 139 },
+    "source": { "r": 3, "c": 0, "dir": "E" },
+    "target": { "r": 1, "c": 3, "dir": "W" },
+    "pipes": ["WN", "NS", "SE", "EW"]
   }
 ]);

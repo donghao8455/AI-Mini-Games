@@ -98,5 +98,53 @@ PH.Levels.registerAll([
     "target": "umbrella",
     "options": ["umbrella", "kite", "cup"],
     "prompt": { "zh": "这是什么物的影子？", "en": "What is this the shadow of?" }
+  },
+  {
+    "id": "sense-shadow-elephant",
+    "pack": "sense",
+    "group": "observe",
+    "theme": "blue",
+    "sticker": "shadow",
+    "anim": "sway",
+    "title": { "zh": "长鼻子的影子", "en": "The Long Trunk Shadow" },
+    "voice": {
+      "name": { "zh": "长鼻子的影子", "en": "The Long Trunk Shadow" },
+      "intro": { "zh": "大大的耳朵，长长的鼻子，是谁的影子呀？", "en": "Big ears and a long trunk. Whose shadow is it?" }
+    },
+    "target": "elephant",
+    "options": ["elephant", "rabbit", "bus"],
+    "prompt": { "zh": "这是谁的影子？", "en": "Whose shadow is this?" }
+  },
+  {
+    "id": "sense-shadow-panda",
+    "pack": "sense",
+    "group": "observe",
+    "theme": "green",
+    "sticker": "shadow",
+    "anim": "hop",
+    "title": { "zh": "圆耳朵的影子", "en": "The Round Ears Shadow" },
+    "voice": {
+      "name": { "zh": "圆耳朵的影子", "en": "The Round Ears Shadow" },
+      "intro": { "zh": "圆圆的脑袋上长着两只圆耳朵，是谁呀？", "en": "Two round ears sit on a round head. Who is it?" }
+    },
+    "target": "panda",
+    "options": ["panda", "penguin", "cat"],
+    "prompt": { "zh": "这是谁的影子？", "en": "Whose shadow is this?" }
+  },
+  {
+    "id": "sense-shadow-penguin",
+    "pack": "sense",
+    "group": "observe",
+    "theme": "cyan",
+    "sticker": "shadow",
+    "anim": "float",
+    "title": { "zh": "摇摇摆摆的影子", "en": "The Waddling Shadow" },
+    "voice": {
+      "name": { "zh": "摇摇摆摆的影子", "en": "The Waddling Shadow" },
+      "intro": { "zh": "尖尖的嘴巴，胖胖的身体，走起路来摇摇摆摆。", "en": "A pointy beak and a round body. It waddles as it walks." }
+    },
+    "target": "penguin",
+    "options": ["penguin", "bird", "elephant"],
+    "prompt": { "zh": "这是谁的影子？", "en": "Whose shadow is this?" }
   }
 ]);

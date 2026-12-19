@@ -209,5 +209,31 @@ PH.Levels.registerAll([
       { "id": "g6", "kind": "grape", "art": "grape" },
       { "id": "g7", "kind": "grape", "art": "grape" }
     ]
+  },
+  {
+    "id": "count-fruit-pair",
+    "pack": "place",
+    "group": "count",
+    "theme": "orange",
+    "sticker": "count",
+    "anim": "sway",
+    "title": { "zh": "两个水果篮", "en": "Two Fruit Baskets" },
+    "voice": {
+      "name": { "zh": "两个水果篮", "en": "Two Fruit Baskets" },
+      "intro": { "zh": "这边放两个苹果，那边放三根香蕉，两个篮子都要放够哦。", "en": "Put two apples here and three bananas there. Fill both baskets!" }
+    },
+    "zones": [
+      { "id": "apples", "type": "count", "x": 370, "y": 300, "w": 240, "h": 230, "need": 2, "countArt": "apple", "label": { "zh": "两个苹果", "en": "Two Apples" }, "accept": ["apple"] },
+      { "id": "bananas", "type": "count", "x": 710, "y": 300, "w": 240, "h": 230, "need": 3, "countArt": "banana", "label": { "zh": "三根香蕉", "en": "Three Bananas" }, "accept": ["banana"] }
+    ],
+    "items": [
+      { "id": "a1", "kind": "apple", "art": "apple" },
+      { "id": "a2", "kind": "apple", "art": "apple" },
+      { "id": "a3", "kind": "apple", "art": "apple" },
+      { "id": "b1", "kind": "banana", "art": "banana" },
+      { "id": "b2", "kind": "banana", "art": "banana" },
+      { "id": "b3", "kind": "banana", "art": "banana" },
+      { "id": "b4", "kind": "banana", "art": "banana" }
+    ]
   }
 ]);

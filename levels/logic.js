@@ -156,5 +156,55 @@ PH.Levels.registerAll([
       { "id": "lamp" },
       { "id": "sun" }
     ]
+  },
+  {
+    "id": "logic-animal-fruit",
+    "pack": "place",
+    "group": "logic",
+    "theme": "pink",
+    "sticker": "sort",
+    "anim": "float",
+    "title": { "zh": "动物和水果", "en": "Animals and Fruit" },
+    "voice": {
+      "name": { "zh": "动物和水果", "en": "Animals and Fruit" },
+      "intro": { "zh": "大象、熊猫和企鹅是动物，梨、草莓和西瓜是水果。", "en": "Elephants, pandas and penguins are animals. Pears, strawberries and watermelons are fruit." }
+    },
+    "zones": [
+      { "id": "animals", "type": "bin", "x": 360, "y": 300, "w": 180, "h": 190, "label": { "zh": "动物", "en": "Animals" }, "accept": ["elephant", "panda", "penguin"] },
+      { "id": "fruit", "type": "bin", "x": 590, "y": 300, "w": 180, "h": 190, "label": { "zh": "水果", "en": "Fruit" }, "accept": ["pear", "strawberry", "watermelon"] }
+    ],
+    "items": [
+      { "id": "elephant" },
+      { "id": "panda" },
+      { "id": "penguin" },
+      { "id": "pear" },
+      { "id": "strawberry" },
+      { "id": "watermelon" }
+    ]
+  },
+  {
+    "id": "logic-food-objects",
+    "pack": "place",
+    "group": "logic",
+    "theme": "yellow",
+    "sticker": "sort",
+    "anim": "hop",
+    "title": { "zh": "吃的和用的", "en": "Food and Things" },
+    "voice": {
+      "name": { "zh": "吃的和用的", "en": "Food and Things" },
+      "intro": { "zh": "蛋糕、饼干和鸡蛋可以吃，袜子、小鼓和闹钟各有用处。", "en": "Cake, cookies and eggs are food. Socks, drums and clocks have different uses." }
+    },
+    "zones": [
+      { "id": "food", "type": "bin", "x": 360, "y": 300, "w": 180, "h": 190, "label": { "zh": "食物", "en": "Food" }, "accept": ["cake", "cookie", "egg"] },
+      { "id": "objects", "type": "bin", "x": 590, "y": 300, "w": 180, "h": 190, "label": { "zh": "用品", "en": "Things" }, "accept": ["sock", "drum", "clock"] }
+    ],
+    "items": [
+      { "id": "cake" },
+      { "id": "cookie" },
+      { "id": "egg" },
+      { "id": "sock" },
+      { "id": "drum" },
+      { "id": "clock" }
+    ]
   }
 ]);

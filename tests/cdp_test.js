@@ -4,7 +4,7 @@
  * 用无头 Chrome + Chrome DevTools Protocol 做「真实指针拖拽/点击」，
  * 不是调用内部函数绕过交互——每个断言对应孩子的真实操作路径。
  *
- * 覆盖 57 项断言：
+ * 覆盖 67 项断言：
  *   6 个机制包的进入 / 判定 / 通关（snap / place / free / link / machine / sense）
  *   规律补全（放错回位 / 放对填缺）· 数量配对（放满即止）
  *   电路接通灯泡发光 · 齿轮咬合后真的转起来 · 情绪选错不惩罚
@@ -477,7 +477,7 @@ async function main() {
       short.length ? short.join(' ') : arr.map(g => `${g.id}:${g.n}`).join(' ')]);
 
     /* 2) 新增的 snap 动物关卡全部可拼装通关（坐标系最容易出问题的一类） */
-    const NEW_SNAP = ['snap-cat', 'snap-dog', 'snap-rabbit', 'snap-bird', 'snap-butterfly', 'snap-frog', 'snap-face'];
+    const NEW_SNAP = ['snap-cat', 'snap-dog', 'snap-rabbit', 'snap-bird', 'snap-butterfly', 'snap-frog', 'snap-turtle', 'snap-face'];
     let snapOk = true;
     const snapDetail = [];
     for (const lid of NEW_SNAP) {
@@ -494,8 +494,107 @@ async function main() {
       }
     }
     results.push(['新增动物拼装关卡全部可通关', snapOk === true,
-      snapDetail.length ? snapDetail.join(' ') : '7/7 通过']);
+      snapDetail.length ? snapDetail.join(' ') : '8/8 通过']);
     await shot('t_animal_reward');
+  }
+
+  /* ========== 5d. 68 关内容包：新增规律 / 影子 / 分类 / 数数 / 创作 / 水管 ========== */
+  {
+    /* 三个新规律都用真实拖拽补完；双空槽关会连续拖两次 */
+    const PATTERNS = ['pattern-aabb-fruit', 'pattern-abb-animal', 'pattern-two-spaces'];
+    let patternOk = true;
+    const patternDetail = [];
+    for (const lid of PATTERNS) {
+      await enterLevel(lid);
+      const empty = await evaluate(`PH.currentLevel.zones[0].slots.filter(s => !s.item).length`);
+      for (let n = 0; n < empty; n++) {
+        const target = await evaluate(`(() => {
+          const s = PH.currentLevel.zones[0].slots.find(s => !s.item);
+          const i = PH.Drag.parts.findIndex(p => !p.snapped && s.accept.includes(p.data.kind));
+          return { i, x: s.x, y: s.y };
+        })()`);
+        if (target.i < 0) { patternOk = false; break; }
+        await dragPart(target.i, [target.x, target.y]);
+      }
+      await sleep(1200);
+      const st = await evaluate(`({ left: PH.currentLevel.zones[0].slots.filter(s => !s.item).length, page: PH.currentPage() })`);
+      if (st.left !== 0 || st.page !== 'reward') { patternOk = false; patternDetail.push(`${lid}(${st.left},${st.page})`); }
+    }
+    results.push(['新增 AABB / ABB / 双空槽规律均可通关', patternOk, patternDetail.join(' ') || '3/3 通过']);
+
+    /* 三个新影子逐一用候选项的真实 click 通关 */
+    const SHADOWS = ['sense-shadow-elephant', 'sense-shadow-panda', 'sense-shadow-penguin'];
+    let shadowOk = true;
+    for (const lid of SHADOWS) {
+      await enterLevel(lid);
+      await evaluate(`(() => {
+        const opts = [...document.querySelectorAll('#packOpts .opt')];
+        const target = opts.find(o => o.getAttribute('aria-label') === PH.currentLevel.target);
+        if (target) target.click();
+      })()`);
+      await sleep(1200);
+      if ((await evaluate(`PH.currentPage()`)) !== 'reward') shadowOk = false;
+    }
+    results.push(['大象 / 熊猫 / 企鹅影子均可点选通关', shadowOk, shadowOk ? '3/3 通过' : '存在未通关关卡']);
+
+    /* 两个新分类关各六件，按 accept 数据拖到对应区域 */
+    const SORTS = ['logic-animal-fruit', 'logic-food-objects'];
+    let sortOk = true;
+    for (const lid of SORTS) {
+      await enterLevel(lid);
+      const plan = await evaluate(`PH.currentLevel.items.map(it => {
+        const z = PH.currentLevel.zones.find(z => z.accept.includes(it.id));
+        return { id: it.id, x: z.x, y: z.y };
+      })`);
+      for (const p of plan) {
+        const idx = await evaluate(`PH.Drag.parts.findIndex(p => p.data.itemId === '${p.id}')`);
+        await dragPart(idx, [p.x, p.y]);
+      }
+      await sleep(1200);
+      const st = await evaluate(`({ snapped: PH.Drag.parts.filter(p => p.snapped).length, page: PH.currentPage() })`);
+      if (st.snapped !== 6 || st.page !== 'reward') sortOk = false;
+    }
+    results.push(['两个新分类关各 6 件全部归位并通关', sortOk, sortOk ? '2/2 通过' : '存在归位失败']);
+
+    /* 双目标数量区：2 个苹果 + 3 根香蕉，其余候选不必放完 */
+    await enterLevel('count-fruit-pair');
+    const countPlan = await evaluate(`(() => {
+      const ids = ['a1', 'a2', 'b1', 'b2', 'b3'];
+      return ids.map(id => {
+        const i = PH.Drag.parts.findIndex(p => p.data.itemId === id);
+        const z = PH.currentLevel.zones.find(z => z.accept.includes(PH.Drag.parts[i].data.kind));
+        return { i, x: z.x, y: z.y };
+      });
+    })()`);
+    for (const p of countPlan) await dragPart(p.i, [p.x, p.y]);
+    await sleep(1200);
+    const countState = await evaluate(`({ snapped: PH.Drag.parts.filter(p => p.snapped).length, page: PH.currentPage() })`);
+    results.push(['双篮子数量关放够 2 苹果和 3 香蕉后通关', countState.snapped === 5 && countState.page === 'reward', JSON.stringify(countState)]);
+
+    /* 动物园自由拼贴：五件上画布、手动完成并保存 */
+    await enterLevel('free-zoo');
+    for (let i = 0; i < 5; i++) {
+      const target = await evaluate(`(() => { const b = PH.currentLevel.board; return [b.x + 100 + ${i} * 100, b.y + 100 + (${i} % 2) * 120]; })()`);
+      await dragPart(i, target);
+    }
+    await evaluate(`document.getElementById('btnFreeDone').click()`);
+    await sleep(1200);
+    const zooSaved = await evaluate(`!!(PH.progress.works && PH.progress.works['free-zoo'] && PH.progress.works['free-zoo'].items.length === 5 && PH.currentPage() === 'reward')`);
+    results.push(['动物园拼贴 5 件可完成并保存作品', zooSaved, `saved=${zooSaved}`]);
+
+    /* 新水管：source(3,0) → (3,1)WN → (2,1)NS → (1,1)SE → (1,2)EW → target(1,3) */
+    await enterLevel('link-zigzag');
+    const zigzagPlan = [[3, 1], [2, 1], [1, 1], [1, 2]];
+    for (let i = 0; i < zigzagPlan.length; i++) {
+      const target = await evaluate(`(() => {
+        const g = PH.currentLevel.grid;
+        return [g.x + ${zigzagPlan[i][1]} * g.cell + g.cell / 2, g.y + ${zigzagPlan[i][0]} * g.cell + g.cell / 2];
+      })()`);
+      await dragPart(i, target);
+    }
+    await sleep(1600);
+    const zigzagState = await evaluate(`({ connected: PH.Drag.parts.filter(p => p.el.classList.contains('ok')).length, page: PH.currentPage() })`);
+    results.push(['新转弯水管四段连通并通关', zigzagState.connected === 4 && zigzagState.page === 'reward', JSON.stringify(zigzagState)]);
   }
 
   /* ========== 6. 通用检查：提示 / 重置 / 收藏 / 语言 / 门户 ========== */

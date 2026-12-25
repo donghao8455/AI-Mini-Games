@@ -1,8 +1,9 @@
 /* =====================================================================
- * shared/art.transport.js —— 载具图形定义（7 个交通工具）
+ * shared/art.transport.js —— 载具图形定义（7 个老载具 + 手写新增的挖掘机）
  *
- * 由 tools/migrate_transport.py 从老游戏 games/vehicle-puzzle/index.html
- * 机械转换而来，**请勿手改**——要改图形请改生成脚本后重跑。
+ * 前 7 个载具由 tools/migrate_transport.py 从老游戏 games/vehicle-puzzle/index.html
+ * 机械转换而来，**重跑该脚本会覆盖本文件**——要改这 7 个图形请改脚本后重跑。
+ * 挖掘机（art_excavator）是手写新增的，不在迁移脚本范围内。
  *
  * 坐标系与老游戏完全一致（画布 1080×608，art 坐标即最终位置），
  * 因此迁移后拼装手感与老版本一致。
@@ -288,6 +289,58 @@
     };
   }
 
+  /* ================= excavator（挖掘机，手写新增） ================= */
+  /* 轮子画成横向椭圆：AI 插画里车轮比车身宽、只露出底盘下沿一截，
+     矢量形状要和它对齐，切出来的「车轮」零件才落在车轮上。 */
+  function EXCAVATOR_WHEEL(cx, rx) { return `
+  <ellipse cx="${cx}" cy="251" rx="${rx}" ry="54" fill="#3a3f47" stroke="#22262b" stroke-width="4"/>
+  <ellipse cx="${cx}" cy="259" rx="30" ry="17" fill="#e9ecf0" stroke="#b8bec8" stroke-width="3"/>
+  <ellipse cx="${cx}" cy="259" rx="11" ry="6.5" fill="#b9c0ca"/>
+  <path d="M ${cx - rx + 20},256 A ${rx - 14} 42 0 0 0 ${cx - 28},288" fill="none" stroke="#5c636d" stroke-width="5" stroke-linecap="round"/>`; }
+
+  function art_excavator() {
+    var T = '<g transform="translate(300 150)">';
+    return {
+      baseUnder: T + FAR_WHEELS() + '</g>',
+      base: T + `
+      <rect x="12" y="224" width="44" height="26" rx="11" fill="#dfe3ea" stroke="#a7aeb8" stroke-width="3.5"/>
+      <rect x="18" y="230" width="24" height="5" rx="2.5" fill="#fff"/>
+      <rect x="30" y="196" width="476" height="58" rx="22" fill="#FFD34D" stroke="#E3A72F" stroke-width="4"/>
+      <path d="M 108,208 L 108,110 Q 108,66 152,66 L 244,66 Q 272,66 272,94 L 272,208 Z"
+        fill="#FFD34D" stroke="#E3A72F" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M 224,174 L 224,204" fill="none" stroke="#E3A72F" stroke-width="3" stroke-linecap="round"/>
+      <rect x="232" y="184" width="16" height="7" rx="3.5" fill="#E3A72F"/>
+      <path d="M 260,208 L 260,156 Q 260,128 288,128 L 422,128 Q 454,128 454,160 L 454,208 Z"
+        fill="#FFD34D" stroke="#E3A72F" stroke-width="4" stroke-linejoin="round"/>
+      <rect x="274" y="182" width="168" height="12" rx="6" fill="#F2B233" opacity=".55"/>
+      <path d="M 392,146 L 434,146 M 392,158 L 434,158 M 392,170 L 434,170" fill="none" stroke="#E3A72F" stroke-width="4" stroke-linecap="round"/>
+      <rect x="399" y="88" width="20" height="46" rx="7" fill="#c9cfd8" stroke="#8b929c" stroke-width="3.5"/>
+      <rect x="393" y="82" width="32" height="13" rx="6.5" fill="#a7aeb8" stroke="#8b929c" stroke-width="3"/>` + '</g>',
+      parts: [
+        { id: 'wheels', name: '车轮', layer: 'under', z: 1, art: T + EXCAVATOR_WHEEL(120, 66) + EXCAVATOR_WHEEL(427, 59) + '</g>' },
+        { id: 'window', name: '车窗', layer: 'over', z: 2, art: T + `
+        <rect x="134" y="86" width="118" height="80" rx="18" fill="#dff3fb" stroke="#E3A72F" stroke-width="3.5"/>
+        <path d="M 193,91 L 193,161" fill="none" stroke="#E3A72F" stroke-width="3" stroke-linecap="round"/>
+        <path d="M 152,108 L 145,128 M 213,102 L 205,126" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>` + '</g>' },
+        { id: 'arm', name: '挖臂', layer: 'over', z: 3, art: T + `
+        <path d="M 114,188 L 82,112 Q 70,88 46,68 L 28,138" fill="none" stroke="#E3A72F" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M 114,188 L 82,112 Q 70,88 46,68 L 28,138" fill="none" stroke="#FFD34D" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="114" cy="188" r="11" fill="#dfe3ea" stroke="#8b929c" stroke-width="3.5"/>
+        <circle cx="46" cy="68" r="9" fill="#dfe3ea" stroke="#8b929c" stroke-width="3"/>` + '</g>' },
+        { id: 'bucket', name: '铲斗', layer: 'over', z: 4, art: T + `
+        <path d="M 40,112 L 66,128 Q 76,136 72,150 L 64,180 Q 58,198 36,200 L 8,196 Q -6,190 -4,174 L 4,138 Q 12,118 40,112 Z"
+          fill="#FFD34D" stroke="#E3A72F" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M 8,156 Q 28,148 50,154 L 44,180 Q 40,188 28,190 L 10,188 Q 2,186 4,172 Z" fill="#F2B233" opacity=".75"/>
+        <path d="M 12,197 L 10,210 M 32,200 L 32,214 M 52,197 L 55,210" fill="none" stroke="#D99525" stroke-width="6" stroke-linecap="round"/>
+        <path d="M 46,124 Q 60,134 62,156" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".5"/>` + '</g>' },
+        { id: 'beacon', name: '警示灯', layer: 'over', z: 5, art: T + `
+        <rect x="199" y="58" width="38" height="9" rx="4.5" fill="#c9cfd8" stroke="#8b929c" stroke-width="3"/>
+        <path d="M 202,59 L 202,47 Q 202,34 216,34 Q 230,34 230,47 L 230,59 Z" fill="#FF9A3C" stroke="#D9663F" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M 209,47 L 213,41" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>` + '</g>' },
+      ]
+    };
+  }
+
   /* ---- 注册 ---- */
   PH.Art.register('transport-car', art_car);
   PH.Art.register('transport-taxi', art_taxi);
@@ -296,4 +349,5 @@
   PH.Art.register('transport-truck', art_truck);
   PH.Art.register('transport-police', art_police);
   PH.Art.register('transport-lorry', art_lorry);
+  PH.Art.register('transport-excavator', art_excavator);
 })();

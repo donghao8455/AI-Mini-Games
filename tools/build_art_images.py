@@ -401,7 +401,10 @@ def main():
     if what in ('src', 'all'):
         build_src()
     if what in ('levels', 'all'):
-        data['levels'] = build_levels()
+        # 只增量合并：raw/ 里缺原图的旧关卡保留 art-data.js 里已有条目
+        levels = dict(data.get('levels') or {})
+        levels.update(build_levels())
+        data['levels'] = levels
     if what == 'sheet':
         build_sheet()
         return

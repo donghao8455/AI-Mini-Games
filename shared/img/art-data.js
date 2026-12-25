@@ -1911,6 +1911,96 @@ PH.ArtData = {
      ]
     }
    ]
+  },
+  "transport-excavator": {
+   "base": {
+    "src": "lv_transport-excavator.webp",
+    "x": 296.5,
+    "y": 181.5,
+    "w": 510.5,
+    "h": 275.5,
+    "px": [
+     1021,
+     551
+    ]
+   },
+   "parts": [
+    {
+     "id": "wheels",
+     "name": "车轮",
+     "z": 1,
+     "dragScale": 0,
+     "src": "lv_transport-excavator__wheels.webp",
+     "x": 347.5,
+     "y": 404.5,
+     "w": 445.0,
+     "h": 57.0,
+     "px": [
+      700,
+      90
+     ]
+    },
+    {
+     "id": "window",
+     "name": "车窗",
+     "z": 2,
+     "dragScale": 0,
+     "src": "lv_transport-excavator__window.webp",
+     "x": 427.5,
+     "y": 229.5,
+     "w": 131.0,
+     "h": 93.0,
+     "px": [
+      262,
+      186
+     ]
+    },
+    {
+     "id": "arm",
+     "name": "挖臂",
+     "z": 3,
+     "dragScale": 0,
+     "src": "lv_transport-excavator__arm.webp",
+     "x": 303.5,
+     "y": 191.5,
+     "w": 137.0,
+     "h": 173.0,
+     "px": [
+      274,
+      346
+     ]
+    },
+    {
+     "id": "bucket",
+     "name": "铲斗",
+     "z": 4,
+     "dragScale": 0,
+     "src": "lv_transport-excavator__bucket.webp",
+     "x": 289.0,
+     "y": 255.5,
+     "w": 91.0,
+     "h": 116.0,
+     "px": [
+      182,
+      232
+     ]
+    },
+    {
+     "id": "beacon",
+     "name": "警示灯",
+     "z": 5,
+     "dragScale": 0,
+     "src": "lv_transport-excavator__beacon.webp",
+     "x": 493.0,
+     "y": 177.5,
+     "w": 50.0,
+     "h": 45.5,
+     "px": [
+      100,
+      91
+     ]
+    }
+   ]
   }
  }
 };

@@ -10,6 +10,7 @@
  *
  * art 字段指向 shared/art.js 注册的图形 id（transport-car 等）。
  * 坐标系与老游戏完全一致（art 坐标即最终位置），拼装手感不变。
+ * transport-excavator 为后续新增的轮式挖掘机（矢量 + AI 插画），不属于老游戏迁移。
  * ===================================================================== */
 PH.Levels.registerAll([
   {
@@ -108,6 +109,20 @@ PH.Levels.registerAll([
     "voice": {
       "name": { "zh": "货车", "en": "Cargo Truck" },
       "intro": { "zh": "货车可以运送很多货物。", "en": "A cargo truck carries lots of goods." }
+    }
+  },
+  {
+    "id": "transport-excavator",
+    "pack": "snap",
+    "group": "transport",
+    "art": "transport-excavator",
+    "theme": "yellow",
+    "sticker": "excavator",
+    "anim": "drive",
+    "title": { "zh": "拼挖掘机", "en": "Build an Excavator" },
+    "voice": {
+      "name": { "zh": "挖掘机", "en": "Excavator" },
+      "intro": { "zh": "带轮子的挖掘机有大大的铲斗，可以挖土装车。", "en": "A wheeled excavator uses its big bucket to dig and load soil." }
     }
   }
 ]);

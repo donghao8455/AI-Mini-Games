@@ -445,10 +445,10 @@ async function main() {
     await shot('t_sense_reward');
   }
 
-  /* ========== 5b. transport 载具关卡（从老游戏迁入的 7 关） ========== */
+  /* ========== 5b. transport 载具关卡（老游戏迁入的 7 关 + 新增挖掘机） ========== */
   {
     const VID = ['transport-car', 'transport-taxi', 'transport-ship', 'transport-plane',
-                 'transport-truck', 'transport-police', 'transport-lorry'];
+                 'transport-truck', 'transport-police', 'transport-lorry', 'transport-excavator'];
     let allOk = true;
     const detail = [];
     for (const vid of VID) {
@@ -463,7 +463,7 @@ async function main() {
       const ok = st.snapped === n && st.page === 'reward';
       if (!ok) { allOk = false; detail.push(`${vid}(${st.snapped}/${n},${st.page})`); }
     }
-    results.push(['transport 7 个载具关卡全部可拼装通关', allOk === true, detail.length ? detail.join(' ') : '7/7 通过']);
+    results.push(['transport 8 个载具关卡全部可拼装通关', allOk === true, detail.length ? detail.join(' ') : '8/8 通过']);
     await shot('t_transport_reward');
   }
 
